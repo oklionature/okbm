@@ -889,18 +889,18 @@
       .cell-naver { background: rgba(52, 211, 153, 0.08); border-color: rgba(52, 211, 153, 0.25); color: #34d399; }
       .cell-reserve { background: rgba(255, 255, 255, 0.04); border-color: var(--border-hairline); color: var(--text-secondary); }
 
-      .entry-lock-overlay-tight {
-        position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-        background: #090c13 !important;
-        opacity: 1 !important;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        text-align: center; padding: 6px 10px; border-radius: 8px;
-        border: 1.5px dashed rgba(244,63,94,0.75); z-index: 10; cursor: pointer;
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-      }
-      .lock-main-text { font-size: 0.80rem !important; font-weight: 900 !important; color: #fde047 !important; line-height: 1.3; display: flex; align-items: center; gap: 4px; }
-      .lock-sub-text { font-size: 0.6875rem !important; color: var(--text-secondary) !important; margin-top: 2px; }
+      /* 정보창 잠금 카드(11-29 시안 C-3, map-main.js spot-lock-card) */
+      .spot-lock-card { width: 100%; background: var(--bg-card); border: 1px solid rgba(52,211,153,0.30); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: left; word-break: keep-all; }
+      .spot-lock-list { list-style: none; margin: 0; padding: 12px 14px 4px; display: flex; flex-direction: column; gap: 9px; }
+      .spot-lock-list li { display: flex; align-items: center; gap: 10px; }
+      .spot-lock-ic { width: 30px; height: 30px; border-radius: 8px; background: rgba(52,211,153,0.12); color: #34d399; display: flex; align-items: center; justify-content: center; flex: none; }
+      .spot-lock-ic svg { width: 17px; height: 17px; }
+      .spot-lock-list b { display: block; font-size: 14px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+      .spot-lock-list small { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 1px; line-height: 1.35; }
+      .spot-lock-note { font-size: 12.5px; color: var(--text-secondary); text-align: center; padding: 6px 14px 10px; }
+      .spot-lock-btn { display: flex; align-items: center; justify-content: center; gap: 6px; background: #0f766e; color: #fff; font-size: 15px; font-weight: 800; padding: 12px; }
+      .spot-lock-btn svg { width: 18px; height: 18px; flex: none; }
+      .spot-lock-card:active .spot-lock-btn { background: #0d6b63; }
 
       .guest-member-lock-card {
         width: 100%; background: var(--bg-card);
@@ -1782,7 +1782,7 @@
         </div>
       </div>
     </div>
-       <script src="map-main.js?v=1.0.141"></script>
+       <script src="map-main.js?v=1.0.142"></script>
     <script src="map-camp-ban-list.js?v=7" defer></script>
     <script src="photo-map.js?v=28" defer></script>
     <script src="spot-tips.js?v=15" defer></script>
