@@ -4686,7 +4686,6 @@ function updateSmartResetButtons() {
               </div>
             ` : memberDetailState ? renderMemberSpotDetailStateHtml(sId, memberDetailState) : `
              <div class="entry-module-container" style="position:relative; width:100%; display:flex; flex-direction:column; gap:4px; margin:4px 0;">
-                ${isUnlocked ? `
                 ${thTabsHtml}${thPanelsHtml}
                 ${isAdminMode && spot.__detailTier === 'member' ? `<button type="button" class="btn-th-admin" data-th-admin="${escapeHtml(sId)}">${ICONS.EDIT} 들머리 고치기</button>` : ''}
 
@@ -4695,17 +4694,13 @@ function updateSmartResetButtons() {
                     <div class="summary-card-title" style="color:#2dd4bf;">${ICONS.TRAIL_CARD} [접근/코스]</div>
                     <div>${escapeHtml(summary.access)}</div>
                   </div>` : ''}
-                ` : `
-                  <!-- 잠금 카드(대표님 11-29 시안 C-3): 열리는 세 가지 + 단추. 잠긴 동안 들머리 칸은 그리지 않는다 -->
-                  <div data-metric-click="feat_spot_unlock" class="spot-lock-card" id="entryLockOverlay_${sId}" data-id="${sId}" data-target="${escapeHtml(targetUnlockLink)}" onclick="triggerSpotUnlock(this.dataset.id, this.dataset.target)">
-                    <ul class="spot-lock-list">
-                      <li><span class="spot-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span><b>들머리 주소</b><small>출발할 주차장·입구 위치</small></span></li>
-                      <li><span class="spot-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l3 3 4-1 5 5 1-4 4-4-14-6z"/></svg></span><span><b>4대 내비</b><small>카카오 · 티맵 · 네이버 · 로드뷰</small></span></li>
-                      <li><span class="spot-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg></span><span><b>GPX 코스</b><small>${spot.gpxUrl ? '지도에 등산로 선 · 가민 · 트랭글로 보내기' : '아직 등록되지 않았어요. 등록해 주세요'}</small></span></li>
-                    </ul>
-                    <div class="spot-lock-note">등록자 링크도 새 창으로 함께 열려요</div>
-                    <div class="spot-lock-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>K-LNT 7원칙 동의하고 열기</div>
-                  </div>`}
+
+                ${!isUnlocked ? `
+                  <div data-metric-click="feat_spot_unlock" class="entry-lock-overlay-tight" id="entryLockOverlay_${sId}" data-id="${sId}" data-target="${escapeHtml(targetUnlockLink)}" onclick="triggerSpotUnlock(this.dataset.id, this.dataset.target)">
+                    <span class="lock-main-text">${ICONS.LOCK} 눌러서 들머리 · 내비 · GPX 열기</span>
+                    <span class="lock-sub-text">등록자 링크를 보고 K-LNT 7원칙에 동의하면 열려요</span>
+                    ${spot.gpxUrl ? '' : '<span class="lock-sub-text">GPX 코스는 아직 등록되지 않았어요. 등록해 주세요</span>'}
+                  </div>` : ''}
 
                 ${spot.gpxUrl && isUnlocked ? `
                   ${gpxTrackList.length > 1 && !multiTh ? `<div class="gpx-track-head">들머리별 GPX ${gpxTrackList.length}개 · 출발할 들머리를 골라 주세요</div>` : ''}
