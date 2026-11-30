@@ -147,7 +147,9 @@
         if (S.opened) S.opened.add(sid);
         if (d.paid) {
           metric('feat_spot_open_paid');
-          toast('−' + PRICE + ' 낭만 포인트 · 남은 ' + num(d.balance) + '점');
+          // 어느 박지에 썼는지 같이 보여 준다(같은 섬 다른 박지를 이어 열면 두 번 깎인 줄 알았다, 11-30)
+          var nm = String(spot.fullName || spot.spot_sub || spot.spot_main || '').trim();
+          toast((nm ? nm + ' · ' : '') + '−' + PRICE + ' 낭만 포인트 · 남은 ' + num(d.balance) + '점');
           if (window.okbmPoints && typeof window.okbmPoints.load === 'function') window.okbmPoints.load(true);
         }
         open();

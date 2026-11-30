@@ -15457,7 +15457,9 @@ window.saveUserToSupabase = async function(profileData, opts) {
       okbmClearUserDataDirty(dirtySnapshot);
       return true;
     }
-    if (res.status === 400 && payload.email) {
+    // 400: 이메일 칸 문제. 409: 같은 이메일을 쓰는 다른 계정이 있음(users_email_lower_unique) —
+    // 카카오로 먼저 가입한 분이 같은 이메일의 구글·애플로 들어오면 줄이 안 생겨 포인트가 0점에 묶였다(11-30 지성철 님)
+    if ((res.status === 400 || res.status === 409) && payload.email) {
       delete payload.email;
       var retry = await fetch(upsertUrl, {
         method: 'POST',

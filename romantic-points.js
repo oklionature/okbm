@@ -164,6 +164,8 @@
   }
   function label(r, d, n) {
     if (r === 'admin') return (Number(d) < 0 ? '운영자 회수' : '운영자 지급') + (n ? ' · ' + n : '');
+    // 어느 박지를 열었는지(I41). 같은 섬 다른 박지가 이어지면 두 번 깎인 것처럼 보였다(11-30)
+    if (r === 'spot_open' && n) return '정보창 · ' + n;
     var x = /_x$/.test(r);
     var base = x ? r.slice(0, -2) : r;
     return (NAME[base] || '낭만 포인트') + (x ? ' 취소' : '');
