@@ -8,6 +8,7 @@
 // · 처음 한 번만 '5점 쓰고 열기' 창으로 묻고, 그 뒤로는 바로 열고 아래에 '−5 낭만 포인트 · 남은 N점'.
 // · 모자라면 열지 않고 모으는 법을 안내한다.
 // · 서버 함수가 없거나 연결이 안 되면 그냥 연다(정보창이 막혀 앱을 못 쓰는 일이 없게).
+// · 야영 금지 박지(camp_status 'banned')는 포인트를 쓰지 않고 바로 연다(대표님 12-01).
 // 인라인 onclick 없음(CSP).
 // =========================================================================
 (function () {
@@ -186,6 +187,7 @@
   // true: 지금 바로 열어도 됨 / false: 여기서 처리한 뒤 open()을 부른다
   window.okbmSpotOpenGate = function (spot, open) {
     if (!spot || spot.id == null || S.off || !loggedIn() || !client() || !myId()) return true;
+    if (String(spot.camp_status || '').trim() === 'banned') return true;   // 야영 금지 박지는 포인트 없이 연다(대표님 12-01)
     if (myId() === S.uid && S.opened && (S.admin || S.opened.has(String(spot.id).trim()))) return true;
     if (S.busy) return false;
     S.busy = true;
