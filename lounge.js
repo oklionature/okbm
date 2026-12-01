@@ -3798,7 +3798,7 @@
   }
   // 운영팀 올리기·고치기
   function newsFormHtml(n, kind) {
-    return `<h3 id="loungeSheetTitle">${n ? '고치기' : (kind === 'magazine' ? '매거진 올리기' : '소식 올리기')}</h3><p class="lm-ssub">관리자에게만 보이는 화면이에요. 매거진은 첫 사진이 표지예요(1080×1350 세로 카드뉴스, 10장까지).</p>
+    return `<h3 id="loungeSheetTitle">${n ? '고치기' : (kind === 'magazine' ? '매거진 올리기' : '소식 올리기')}</h3><p class="lm-ssub">관리자에게만 보이는 화면이에요. 매거진은 첫 사진이 표지예요(1080×1350 세로 카드뉴스, 12장까지).</p>
       <form data-form="news" novalidate autocomplete="off">
         <div class="lm-chipline" role="radiogroup" aria-label="종류">${Object.keys(NEWS_KIND).map(function (k) {
           const on = k === kind;
@@ -3807,7 +3807,7 @@
         ${field('lmNwTitle', '제목', inp('lmNwTitle', 'title', n && n.title, 'maxlength="80" required data-autofocus placeholder="예: 굴업도 개머리언덕, 11월 한 달 야영 금지"'), true)}
         ${field('lmNwBody', '내용', '<textarea class="lm-ta" id="lmNwBody" name="body" maxlength="3000" placeholder="첫 줄은 띠 아래 한 줄로 보여요. 예: 옹진군 공고 · 12월 1일부터 다시 열려요">' + esc(n && n.body) + '</textarea>')}
         ${field('lmNwLink', '자세히 보기 링크', inp('lmNwLink', 'link_url', n && n.link_url, 'type="url" inputmode="url" maxlength="500" placeholder="https:// 공고·안내 글 (선택)"'))}
-        <span class="lm-lbl">사진 <span data-pcount>${(SH.photos || []).length}</span>/10</span>
+        <span class="lm-lbl">사진 <span data-pcount>${(SH.photos || []).length}</span>/12</span>
         <div class="lm-thumbs" data-thumbs>${thumbsHtml()}</div>
         <label class="lm-file">${ico(P.img, 18)}<span>사진 추가</span><input type="file" accept="image/*,.heic,.heif" multiple data-post-files hidden></label>
         ${field('lmNwSort', '순서 (작을수록 앞)', inp('lmNwSort', 'sort', n ? n.sort : 0, 'type="number" inputmode="numeric" min="-999" max="999"'))}
@@ -3828,7 +3828,7 @@
   async function saveNews(f) {
     const st = SH;
     const val = function (n) { return String((f.elements[n] && f.elements[n].value) || '').trim(); };
-    const images = st.photos.map(function (ph) { return ph.url; }).filter(function (u) { return okbmSafeImageUrl(u); }).slice(0, 10);
+    const images = st.photos.map(function (ph) { return ph.url; }).filter(function (u) { return okbmSafeImageUrl(u); }).slice(0, 12);
     const row = {
       kind: st.nkind, title: val('title'), body: val('body'), link_url: val('link_url'), images: images,
       sort: Math.max(-999, Math.min(999, parseInt(val('sort'), 10) || 0)), is_active: !!st.sw.is_active
@@ -5040,7 +5040,7 @@
     openSheet(html, st);
     if (!p || st.editRv) { rvSyncGear(st); paintReview(); }
   }
-  const PHOTO_MAX = { post: 5, news: 10 };
+  const PHOTO_MAX = { post: 5, news: 12 };   // 소식·매거진 12장(SUPABASE_I43, 대표님 12-01)
   function refreshThumbs() {
     if (!sheet || !PHOTO_MAX[SH.kind]) return;
     sheet.querySelector('[data-thumbs]').innerHTML = thumbsHtml();
