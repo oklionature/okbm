@@ -477,6 +477,12 @@
       // (제목 옆 '투표 N명 참여 중'은 바로 밑 투표 줄과 겹치고 과해서 뺐다, 대표님 11-17)
       '#okbmHomeHub .hh-chips button{position:relative}',
       '#okbmHomeHub .hh-dot{position:absolute;top:4px;right:7px;width:6px;height:6px;border-radius:50%;background:#ff5a5f}',
+      // 새로 올라온 것 N (12-01): 제목 뒤 빨간 동그라미. 한 줄로 자르는 제목 칸은 제목(.okt)만 줄이고 N은 남긴다
+      '.okn{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;margin-left:5px;border-radius:50%;background:#ff4d4f;color:#fff;font-style:normal;font-size:10px;font-weight:900;line-height:1;letter-spacing:0;vertical-align:1px;text-indent:0}',
+      ':is(#okbmHomeHub .hh-px b,#okbmHomeHub .hh-x,.lm-pt):has(>.okn){display:flex;align-items:center}',
+      ':is(#okbmHomeHub .hh-px b,#okbmHomeHub .hh-x,.lm-pt)>.okt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '#okbmHomeHub .hh-x>i{flex:none}',
+      '#okbmHomeMag .hm-card>.okn,#okbmHomeHub .hh-gph>.okn{position:absolute;z-index:1;top:8px;right:8px;margin:0;width:20px;height:20px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.45)}',
       '#okbmHomeHub .hh-write{background:var(--accent-fill,#2b6fd6);color:#fff}',
       '#okbmHomeHub .hh-poll{width:100%;display:flex;align-items:center;gap:12px;margin-top:6px;padding:10px 10px 10px 14px;border-radius:14px;text-align:left;color:var(--tx);background:linear-gradient(90deg,rgba(255,195,66,.18),rgba(255,195,66,.04));box-shadow:inset 0 0 0 1px rgba(255,195,66,.22)}',
       '#okbmHomeHub .hh-poll:active,#okbmHomeHub .hh-pr:active,#okbmHomeHub .hh-gc:active,#okbmHomeHub .hh-pcard:active{opacity:.7}',
@@ -1522,7 +1528,7 @@
     // 신청 꼬리표를 달아도 행사 날과 헷갈리지 않게 위에 '행사 D-9'를 작게 같이 둔다
     const ddHtml = apChip ? '<span class="dd-s">행사 ' + esc(v.ddText) + '</span><span class="dd-e">' + esc(apChip) + '</span>' : esc(v.ddText);
     const head = `<button type="button" class="lm-row lmh-row" data-a="x" aria-expanded="false"><div class="lm-date"><b>${v.d}</b><small>${esc(v.mon)} ${esc(v.wd)}</small></div>
-      <div class="lm-rb"><div class="lm-rt">${esc(e.title)}${evTags(e)}</div><div class="lm-rs">${esc([place, v.days].filter(Boolean).join(' · '))}</div>${apHtml}</div><span class="lm-dd${apChip && isHotChip(apChip.split(' ')[0]) ? ' hot' : ''}">${ddHtml}</span></button>`;
+      <div class="lm-rb"><div class="lm-rt">${esc(e.title)}${nwN(e)}${evTags(e)}</div><div class="lm-rs">${esc([place, v.days].filter(Boolean).join(' · '))}</div>${apHtml}</div><span class="lm-dd${apChip && isHotChip(apChip.split(' ')[0]) ? ' hot' : ''}">${ddHtml}</span></button>`;
     const ig = eventIg(e);
     // 인스타 게시물이 펼쳐지면 같은 포스터가 두 번 보이므로 포스터는 게시물이 없을 때만
     const poster = ig ? '' : okbmSafeImageUrl(e.poster_url);
@@ -1826,7 +1832,7 @@
     const shown = postText || String(d.summary || '').trim();
     const line = dealLine(d, true);
     const head =`<button type="button" class="lm-row lmh-row" data-a="x" aria-expanded="false"><div class="lm-date"><b>${esc(dealMark(d))}</b></div>
-      <div class="lm-rb"><div class="lm-rt">${esc(d.title)}${d.is_pinned ? '<span class="lm-tag">고정</span>' : ''}${D.admin && !d.is_active ? '<span class="lm-tag">숨김</span>' : ''}</div><div class="lm-rs">${esc(d.summary)}</div>${line ? '<div class="lm-ap' + (dayDiff(dealSoon(d) ? dealStartAt(d) : dealEndAt(d)) <= 1 ? ' hot' : '') + '">' + esc(line) + '</div>' : ''}</div><span class="lm-dd">${dealMetaHtml(d)}</span></button>`;
+      <div class="lm-rb"><div class="lm-rt">${esc(d.title)}${nwN(d)}${d.is_pinned ? '<span class="lm-tag">고정</span>' : ''}${D.admin && !d.is_active ? '<span class="lm-tag">숨김</span>' : ''}</div><div class="lm-rs">${esc(d.summary)}</div>${line ? '<div class="lm-ap' + (dayDiff(dealSoon(d) ? dealStartAt(d) : dealEndAt(d)) <= 1 ? ' hot' : '') + '">' + esc(line) + '</div>' : ''}</div><span class="lm-dd">${dealMetaHtml(d)}</span></button>`;
     const body = `<div class="lmx-in">
       ${shown ? `<p class="lm-desc" style="margin:0">${esc(shown)}</p>` : ''}
       ${ig ? `<div class="lm-ig" data-kind="${esc(ig.kind)}" data-code="${esc(ig.code)}"></div>` : ''}
@@ -2069,7 +2075,7 @@
     const shown = !!(open && guideSource(k.body));
     const mark = sourceMark(k.body) || `<div class="lm-score">${items.length}<small>가지</small></div>`;
     const head = `<button type="button" class="lm-row lmh-row" data-a="x" aria-expanded="${shown}">${mark}
-      <div class="lm-rb"><div class="lm-rt">${esc(k.title)}${D.admin && !k.is_active ? '<span class="lm-tag">숨김</span>' : ''}</div><div class="lm-rs">${esc([k.note, items.length + '가지'].filter(Boolean).join(' · '))}</div></div>${chev(true)}</button>`;
+      <div class="lm-rb"><div class="lm-rt">${esc(k.title)}${nwN(k)}${D.admin && !k.is_active ? '<span class="lm-tag">숨김</span>' : ''}</div><div class="lm-rs">${esc([k.note, items.length + '가지'].filter(Boolean).join(' · '))}</div></div>${chev(true)}</button>`;
     const parts = guideParts(k.body);
     const intro = `${advisorBlock(k, parts.channel)}${sourceBlock(k.body)}${guideWithGear(parts.prose, items)}${webGuideBtn(k)}`;
     const body = `<div class="lmx-in">
@@ -2091,7 +2097,7 @@
     const tp = tipParts(t.body);
     const video = tp.yid ? `<div class="lm-tv${tp.short ? ' short' : ''}" data-yt="${esc(tp.yid)}">${tipPoster(tp.yid)}</div>` : '';
     return fold(t.id,
-      `<button type="button" class="lm-faq-q" data-a="x" aria-expanded="false"><span>${tag}${esc(t.title)}${D.admin && !t.is_active ? '<span class="lm-tag">숨김</span>' : ''}</span>${chev(true)}</button>`,
+      `<button type="button" class="lm-faq-q" data-a="x" aria-expanded="false"><span>${tag}${esc(t.title)}${nwN(t)}${D.admin && !t.is_active ? '<span class="lm-tag">숨김</span>' : ''}</span>${chev(true)}</button>`,
       `<div class="lmx-in">${video}${tp.text ? `<p class="lm-desc" style="margin:0">${esc(tp.text)}</p>` : ''}${webGuideBtn(t)}
         ${adminLinks([['edit-guide', '수정', 'adm', t.id], ['hide-guide', t.is_active ? '숨기기' : '다시 보이기', 'adm', t.id], ['del-guide', '삭제', 'red', t.id]])}</div>`);
   }
@@ -2223,7 +2229,7 @@
   function postRow(p) {
     return `<button type="button" class="lm-row lmh-row" data-a="lounge" data-v="2" data-id="${esc(p.id)}" aria-label="${esc(p.title + ', 라운지에서 열기')}">
       <div class="lmh-av">${av(p.nickname, p.user_id)}</div>
-      <div class="lm-rb"><div class="lm-rt">${p.is_private ? ico(P.lock, 13) + ' ' : ''}${esc(p.title)}${p.is_pinned ? '<span class="lm-tag">고정</span>' : ''}</div>
+      <div class="lm-rb"><div class="lm-rt">${p.is_private ? ico(P.lock, 13) + ' ' : ''}${esc(p.title)}${nwN(p)}${p.is_pinned ? '<span class="lm-tag">고정</span>' : ''}</div>
         <div class="lm-rs fx"><span>${esc([p.nickname, ago(p.created_at), catLabel(p)].filter(Boolean).join(' · '))}</span>${postPhotos(p).length ? ico(P.img, 13) : ''}</div></div>
       <span class="lmh-meta">${p.is_private ? ico(P.lock, 14) : ico(P.chat, 15) + (Number(p.comments_count) || 0)}</span></button>`;
   }
@@ -2232,6 +2238,33 @@
     if (!uid) return false;
     if (typeof window.isCurrentUserId === 'function') { try { return !!window.isCurrentUserId(uid); } catch (e) {} }
     return String(uid) === myId();
+  }
+  // ----- 새로 올라온 것 N 표시 (대표님 12-01, 시안 .claude/mockups/new-badge A안) -----
+  // 올라온 지 24시간 안이고 이 폰에서 아직 안 열어 본 것에 빨간 N. 내가 쓴 글엔 안 붙인다.
+  // 연 것은 localStorage에 id → 연 시각으로 기억(로그인 없어도 됨). 이틀 지난 기록은 지운다.
+  // 매거진·소식·행사·할인·가이드·게시글 id는 모두 uuid라 한 곳에 섞어 둬도 겹치지 않는다.
+  const NEW_MS = 24 * 3600 * 1000, SEEN_KEY = 'okbm_lounge_seen';
+  const SEEN = (function () {
+    let o = {};
+    try { o = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch (e) { o = {}; }
+    const cut = Date.now() - 2 * NEW_MS;
+    Object.keys(o).forEach(function (k) { if (!(Number(o[k]) > cut)) delete o[k]; });
+    return o;
+  })();
+  function isNew(r) {
+    if (!r || !r.id || !r.created_at || SEEN[r.id]) return false;
+    const at = new Date(r.created_at).getTime();
+    if (!(Date.now() - at < NEW_MS)) return false;
+    return !(r.user_id && isMine(r.user_id));
+  }
+  // 글 제목 뒤에 붙는 N. 누르면(markSeen) 같은 id의 N이 화면에서 모두 빠진다
+  function nwN(r) { return isNew(r) ? '<i class="okn" data-okn="' + esc(r.id) + '" aria-label="새 글">N</i>' : ''; }
+  function markSeen(id) {
+    if (!id || SEEN[id]) return;
+    SEEN[id] = Date.now();
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(SEEN)); } catch (e) {}
+    document.querySelectorAll('[data-okn]').forEach(function (n) { if (n.dataset.okn === String(id)) n.remove(); });
+    paintNewDots();
   }
   // 신고·차단 버튼 (romantic-sync.js openUgcSafetyMenu: 라운지 층보다 위에 뜸)
   const ugcBtn = function (type, id, uid, nick, cls) {
@@ -2571,11 +2604,11 @@
   function postRowHead(p, o) {
     if (o.pin) {
       const top3 = p.category === 'poll' && p.poll_kind === 'top3';
-      return `<div class="lm-crow pin" data-a="x" role="button" tabindex="0" aria-expanded="false"><i class="lm-ptag">${top3 ? 'TOP 3' : p.category === 'poll' ? '설문' : '고정'}</i><b class="lm-pt">${esc(p.title)}</b><small data-pmeta="${esc(p.id)}">${esc(pinMeta(p))}</small></div>`;
+      return `<div class="lm-crow pin" data-a="x" role="button" tabindex="0" aria-expanded="false"><i class="lm-ptag">${top3 ? 'TOP 3' : p.category === 'poll' ? '설문' : '고정'}</i><b class="lm-pt"><span class="okt">${esc(p.title)}</span>${nwN(p)}</b><small data-pmeta="${esc(p.id)}">${esc(pinMeta(p))}</small></div>`;
     }
     const ph = postPhotos(p)[0];
     const cc = Number(p.comments_count) || 0;
-    return `<div class="lm-crow" data-a="x" role="button" tabindex="0" aria-expanded="false">${o.rank ? `<span class="lm-rk${o.rank <= 3 ? ' top' : ''}">${o.rank}</span>` : ''}<div class="lm-ctx"><div class="lm-ct">${p.is_private ? ico(P.lock, 13) + ' ' : ''}${esc(p.title)}</div>`
+    return `<div class="lm-crow" data-a="x" role="button" tabindex="0" aria-expanded="false">${o.rank ? `<span class="lm-rk${o.rank <= 3 ? ' top' : ''}">${o.rank}</span>` : ''}<div class="lm-ctx"><div class="lm-ct">${p.is_private ? ico(P.lock, 13) + ' ' : ''}${esc(p.title)}${nwN(p)}</div>`
       + `<div class="lm-cm">${p.category === 'gear' ? '<em>장비 후기</em>' : ''}<span>${esc([p.nickname, ago(p.created_at)].filter(Boolean).join(' · '))}</span>`
       + (p.is_private ? '' : `<span class="lk" data-lk="${esc(p.id)}">${ico(P.heart, 13)}${Number(p.likes_count) || 0}</span>`)
       + (cc ? `<span>${ico(P.chat, 13)}${cc}</span>` : '') + `</div></div>`
@@ -2590,7 +2623,7 @@
       <div class="lm-rb">
         <div class="lm-who">${whoName(p.nickname, p.user_id)}<span>${esc(ago(p.created_at))}</span><span>· ${esc(catLabel(p))}</span></div>
         ${p.category === 'gear' && p.gear_name ? gearCardHtml(p) : ''}
-        <div class="lm-tt">${p.is_private ? ico(P.lock, 13) + ' ' : ''}${esc(p.title)}${p.is_pinned ? '<span class="lm-tag">고정</span>' : ''}</div>${p.gear_review ? rvSumHtml(p.gear_review) : ''}${p.body ? (p.gear_review ? rvBodyHtml(p.body) : `<div class="lm-bd">${bodyHtml(p.body)}</div>`) : ''}
+        <div class="lm-tt">${p.is_private ? ico(P.lock, 13) + ' ' : ''}${esc(p.title)}${nwN(p)}${p.is_pinned ? '<span class="lm-tag">고정</span>' : ''}</div>${p.gear_review ? rvSumHtml(p.gear_review) : ''}${p.body ? (p.gear_review ? rvBodyHtml(p.body) : `<div class="lm-bd">${bodyHtml(p.body)}</div>`) : ''}
         ${p.category === 'poll' ? (p.poll_kind === 'top3' ? top3Html(p) : pollHtml(p)) : ''}
         ${photos.length ? `<div class="lm-photos ${photos.length > 1 ? 'multi' : ''}">${photos.map(function (u, i) { return `<button type="button" class="lm-ph" data-a="photo-view" data-v="${i}" aria-label="사진 ${i + 1} 크게 보기"><img src="${escapeHtml(okbmFastImageUrl(u))}" alt="" loading="lazy" decoding="async"></button>`; }).join('')}</div>` : ''}
         ${p.is_private ? `<div class="lm-private">${ico(P.lock, 13)}나와 운영팀만 볼 수 있어요 · 댓글 ${cc}</div>`
@@ -2929,6 +2962,7 @@
   const PANES = [paneEvents, paneGuide, paneBoard, paneReviews, paneDeals, paneGear];
 
   async function openGearPost(id) {
+    markSeen(id);
     try {
       if (loadAllPromise) await loadAllPromise;
       let p = findPost(id);
@@ -3366,6 +3400,7 @@
   }
   function setOpen(item, open) {
     item.classList.toggle('open', open);
+    if (open) markSeen(item.dataset.id);
     // 인스타 게시물은 어떻게 펼치든(직접 누름·홈에서 넘어옴·다시 그림) 펼칠 때 붙인다
     if (open) item.querySelectorAll('.lm-ig').forEach(mountInsta);
     if (!open) {
@@ -3467,9 +3502,9 @@
   // (전: 2026-10-21 왼쪽 이달의 행사, 오른쪽 할인 소식 두 칸)
   // 행사는 참가할 수 있는 가까운 날부터(homeEventList), 할인은 진행중을 마감이 가까운 순(ongoingDeals).
   // 제목 밑 금색 한 줄(신청·오픈 일시). 제목 두 줄 자르기가 깨지지 않게 감싸서 따로 둔다
-  function hdText(title, line, hot) {
-    if (!line) return '<span class="hd-x">' + esc(title) + '</span>';
-    return '<span class="hd-xw"><span class="hd-x">' + esc(title) + '</span><em class="hd-ap' + (hot ? ' hot' : '') + '">' + esc(line) + '</em></span>';
+  function hdText(title, line, hot, row) {
+    if (!line) return '<span class="hd-x">' + esc(title) + nwN(row) + '</span>';
+    return '<span class="hd-xw"><span class="hd-x">' + esc(title) + nwN(row) + '</span><em class="hd-ap' + (hot ? ' hot' : '') + '">' + esc(line) + '</em></span>';
   }
   // 왼쪽 날짜 칸: '~'(까지)는 작게 앞에 붙여 '~11/20'도 칸 안에 들어가게 한다
   function hdDate(d, until) {
@@ -3483,14 +3518,14 @@
       const at = ap.phase === 'open' ? new Date(ap.close - 1) : ap.open;
       const chip = ap.phase === 'open' ? applyChip(ap, true).replace(' 마감', '') : (ap.phase === 'opened' ? '행사 ' + v.ddText : leftChip(ap.open, true));
       const hot = isHotChip(chip);
-      return '<button type="button" class="hd-row" data-a="lounge" data-v="0" data-id="' + esc(e.id) + '"><span class="hd-k">' + hdDate(at, ap.phase === 'open') + '<small' + (hot ? ' class="hot"' : '') + '>' + esc(chip) + '</small></span>' + hdText(e.title, applyLine(ap, false), hot) + '</button>';
+      return '<button type="button" class="hd-row" data-a="lounge" data-v="0" data-id="' + esc(e.id) + '"><span class="hd-k">' + hdDate(at, ap.phase === 'open') + '<small' + (hot ? ' class="hot"' : '') + '>' + esc(chip) + '</small></span>' + hdText(e.title, applyLine(ap, false), hot, e) + '</button>';
     }
     // 이미 시작한 행사는 끝나는 날(~10/31)과 남은 날, 아니면 시작일과 D-n. 오늘·내일이면 빨갛게
     const going = v.start < parseD(todayKey());
     let chip = v.ddText.replace('종료 ', '');
     if (chip === 'D-1') chip = '내일';
     const hot = chip === '오늘' || chip === '오늘 종료' || chip === '내일';
-    return '<button type="button" class="hd-row" data-a="lounge" data-v="0" data-id="' + esc(e.id) + '"><span class="hd-k">' + hdDate(going ? v.end : v.start, going) + '<small' + (hot ? ' class="hot"' : '') + '>' + esc(chip) + '</small></span><span class="hd-x">' + esc(e.title) + '</span></button>';
+    return '<button type="button" class="hd-row" data-a="lounge" data-v="0" data-id="' + esc(e.id) + '"><span class="hd-k">' + hdDate(going ? v.end : v.start, going) + '<small' + (hot ? ' class="hot"' : '') + '>' + esc(chip) + '</small></span><span class="hd-x">' + esc(e.title) + nwN(e) + '</span></button>';
   }
   function hdDealRow(d) {
     const t = todayKey();
@@ -3503,7 +3538,7 @@
       chip = left <= 0 ? '오늘' : (left === 1 ? '내일' : 'D-' + left);
       hot = left <= 1;
     }
-    return '<button type="button" class="hd-row" data-a="lounge" data-v="' + TAB_DEAL + '" data-id="' + esc(d.id) + '"><span class="hd-k"><b>' + esc(dealMark(d)) + '</b><small' + (hot ? ' class="hot"' : '') + '>' + esc(chip) + '</small></span>' + hdText(d.title, dealLine(d, false), hot) + '</button>';
+    return '<button type="button" class="hd-row" data-a="lounge" data-v="' + TAB_DEAL + '" data-id="' + esc(d.id) + '"><span class="hd-k"><b>' + esc(dealMark(d)) + '</b><small' + (hot ? ' class="hot"' : '') + '>' + esc(chip) + '</small></span>' + hdText(d.title, dealLine(d, false), hot, d) + '</button>';
   }
   let hdTab = 'ev';   // 이번 달 소식에서 고른 쪽: 'ev' 행사, 'deal' 할인
   function paintDealSurfaces() {
@@ -3550,7 +3585,7 @@
     const sub = firstLine(n.body);
     return `<button type="button" class="hn-card k-${esc(n.kind)}" data-a="news" data-v="${esc(n.id)}"${dx ? ` style="--dx:${dx}px"` : ''}>
       ${len > 1 ? `<span class="hn-dots" aria-hidden="true">${Array.from({ length: len }, function (_, j) { return '<i' + (j === i ? ' class="on"' : '') + '></i>'; }).join('')}</span>` : ''}
-      <em>${esc(NEWS_KIND[n.kind] || '소식')}${n.is_active === false ? ' · 숨김' : ''}</em><b>${esc(n.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+      <em>${esc(NEWS_KIND[n.kind] || '소식')}${n.is_active === false ? ' · 숨김' : ''}</em><b>${esc(n.title)}${nwN(n)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
   }
   // step: +1 다음, -1 이전. 손으로 민 쪽에서 들어오게 --dx를 준다
   function newsGo(el, step) {
@@ -3615,9 +3650,9 @@
     return '<div class="hh-foot"><button type="button" class="hh-all" ' + allAttrs + '>' + esc(allLabel) + ico(P.chevR, 15) + '</button>'
       + (writeLabel ? '<button type="button" class="hh-write" data-a="new-post" data-v="' + writeV + '">' + ico(P.plus, 14) + esc(writeLabel) + '</button>' : '') + '</div>';
   };
-  function hubRow(attrs, tag, title, meta) {
+  function hubRow(attrs, tag, title, meta, row) {
     const gold = tag === '후기' || tag === '장비' || tag === 'TOP 3';
-    return `<button type="button" class="hh-row" ${attrs}><span class="hh-x">${tag ? `<i${gold ? ' class="gold"' : ''}>${esc(tag)}</i>` : ''}${esc(title)}</span>${meta ? `<small>${esc(meta)}</small>` : ''}</button>`;
+    return `<button type="button" class="hh-row" ${attrs}><span class="hh-x">${tag ? `<i${gold ? ' class="gold"' : ''}>${esc(tag)}</i>` : ''}<span class="okt">${esc(title)}</span>${nwN(row)}</span>${meta ? `<small>${esc(meta)}</small>` : ''}</button>`;
   }
   // 후기·랭킹 칸: 평점 높은 · 후기 많은 · GPX 올린 세 기둥을 나란히, 기둥마다 5위까지 (대표님 11-16 A안)
   // 박지 이름 바로 밑에 작게 숫자. 지역은 뺐다(이름 옆 오른쪽 끝까지 길게 늘이지 않게)
@@ -3676,22 +3711,22 @@
     const head = h.closed ? '투표 마감' : '<i></i>지금 투표 중';
     const sub = [h.total ? h.total + '명' : '', h.leader ? '1위 ' + esc(h.leader) : ''].filter(Boolean).join(' · ');
     const go = h.closed || h.voted ? '결과 보기' : '참여하기';
-    return `<button type="button" class="hh-poll" data-a="lounge" data-v="2" data-id="${esc(h.p.id)}"><span class="hh-px"><em>${head}${sub ? ' · ' + sub : ''}</em><b>${esc(h.p.title)}</b></span><span class="hh-go">${go}</span></button>`;
+    return `<button type="button" class="hh-poll" data-a="lounge" data-v="2" data-id="${esc(h.p.id)}"><span class="hh-px"><em>${head}${sub ? ' · ' + sub : ''}</em><b><span class="okt">${esc(h.p.title)}</span>${nwN(h.p)}</b></span><span class="hh-go">${go}</span></button>`;
   }
   function hubPostRow(p) {
     const th = hubThumb(p);
-    return `<button type="button" class="hh-pr" data-a="lounge" data-v="2" data-id="${esc(p.id)}"><span class="hh-px"><b>${esc(p.title)}</b><small>${esc(p.nickname || '낭만루터')}${hubCounts(p)}</small></span>${th ? `<img src="${th}" alt="" loading="lazy" decoding="async">` : ''}</button>`;
+    return `<button type="button" class="hh-pr" data-a="lounge" data-v="2" data-id="${esc(p.id)}"><span class="hh-px"><b><span class="okt">${esc(p.title)}</span>${nwN(p)}</b><small>${esc(p.nickname || '낭만루터')}${hubCounts(p)}</small></span>${th ? `<img src="${th}" alt="" loading="lazy" decoding="async">` : ''}</button>`;
   }
   function hubPollCard(h) {
     const line = h.top3 && h.leader
       ? `<span class="hh-rk1">1</span><span><b>${esc(h.leader)}</b>${h.firsts ? h.firsts + '명이 1등으로 골랐어요 · ' : ''}${h.voted || h.closed ? '2·3위는 결과에서 보여요' : '2·3위는 투표하면 보여요'}</span>`
       : `<span><b>${h.total}명 참여</b>${esc(pollLeft(h.p, h.closed))}</span>`;
     const cta = h.closed || h.voted ? '결과 보기' : (h.top3 ? '나도 3곳 고르기' : '투표하기');
-    return `<button type="button" class="hh-pcard" data-a="lounge" data-v="2" data-id="${esc(h.p.id)}"><em>${h.closed ? '투표 마감' : '지금 투표 중'}${h.total ? ' · ' + h.total + '명 참여' : ''}</em><b>${esc(h.p.title)}</b><span class="hh-ld">${line}</span><span class="hh-cta">${cta}</span></button>`;
+    return `<button type="button" class="hh-pcard" data-a="lounge" data-v="2" data-id="${esc(h.p.id)}"><em>${h.closed ? '투표 마감' : '지금 투표 중'}${h.total ? ' · ' + h.total + '명 참여' : ''}</em><b>${esc(h.p.title)}${nwN(h.p)}</b><span class="hh-ld">${line}</span><span class="hh-cta">${cta}</span></button>`;
   }
   function hubGearCard(p) {
     const th = hubThumb(p);
-    return `<button type="button" class="hh-gc" data-a="lounge" data-v="${TAB_GEAR}" data-id="${esc(p.id)}"><span class="hh-gph">${th ? `<img src="${th}" alt="" loading="lazy" decoding="async">` : ico(P.tent, 26)}<em>${p.gear_kind === 'review' ? '후기' : '질문'}</em></span><b>${esc(p.title)}</b><small>${esc(p.nickname || '낭만루터')}${hubCounts(p)}</small></button>`;
+    return `<button type="button" class="hh-gc" data-a="lounge" data-v="${TAB_GEAR}" data-id="${esc(p.id)}"><span class="hh-gph">${th ? `<img src="${th}" alt="" loading="lazy" decoding="async">` : ico(P.tent, 26)}<em>${p.gear_kind === 'review' ? '후기' : '질문'}</em>${nwN(p)}</span><b>${esc(p.title)}</b><small>${esc(p.nickname || '낭만루터')}${hubCounts(p)}</small></button>`;
   }
   function hubBody(key) {
     if (D.status !== 'ready') return '<div class="hh-empty">불러오는 중…</div>';
@@ -3716,7 +3751,7 @@
       const h = hubPoll();
       const others = visiblePosts('poll').filter(function (p) { return !p.is_private && (!h || p.id !== h.p.id); }).slice(0, 1).map(function (p) {
         const r = (p.poll_kind === 'top3' ? D.top3[p.id] : D.poll[p.id]) || {};
-        return hubRow('data-a="lounge" data-v="2" data-id="' + esc(p.id) + '"', p.poll_kind === 'top3' ? 'TOP 3' : '설문', p.title, Number(r.total) ? r.total + '명 참여' : '참여하기');
+        return hubRow('data-a="lounge" data-v="2" data-id="' + esc(p.id) + '"', p.poll_kind === 'top3' ? 'TOP 3' : '설문', p.title, Number(r.total) ? r.total + '명 참여' : '참여하기', p);
       }).join('');
       return (h ? hubPollCard(h) + others : '<div class="hh-empty">첫 설문을 올려 보세요</div>')
         + hubFoot('data-a="hub-all" data-v="poll"', '설문 전체 보기', 'poll', '설문 만들기');
@@ -3727,7 +3762,7 @@
     const rows = daily.slice(0, HUB_N).concat(kits().slice(0, Math.max(0, HUB_N - daily.length)));
     const html = rows.map(function (t) {
       const note = t.kind === 'kit' ? '장비' : (TIP_NOTES.indexOf(t.note) >= 0 ? t.note : '팁');
-      return hubRow('data-a="lounge" data-v="1" data-id="' + esc(t.id) + '"', note, t.title, '');
+      return hubRow('data-a="lounge" data-v="1" data-id="' + esc(t.id) + '"', note, t.title, '', t);
     }).join('');
     return (html || '<div class="hh-empty">초보 가이드를 준비하고 있어요</div>')
       + hubFoot('data-a="lounge" data-v="1"', '가이드 ' + (tips().length + kits().length) + '편 전체 보기', '', '');
@@ -3741,6 +3776,27 @@
     el.innerHTML = '<div class="hh-chips" role="tablist" aria-label="라운지">' + HUB.map(function (h) {
       return '<button type="button" role="tab" data-a="hub" data-v="' + h[0] + '" class="' + (h[0] === key ? 'on' : '') + '" aria-selected="' + (h[0] === key) + '">' + esc(h[1]) + (h[0] === dot ? '<b class="hh-dot" aria-label="참여할 투표 있음"></b>' : '') + '</button>';
     }).join('') + '</div><div class="hh-body" role="tabpanel">' + hubBody(key) + '</div>';
+    paintNewDots();
+  }
+  // 알약에 빨간 점: 그 칸에 안 열어 본 새 글(24시간 안)이 남아 있으면. 투표 점(hh-dot)이 이미 있으면 그대로 둔다
+  function paintNewDots() {
+    const el = document.getElementById('okbmHomeHub');
+    if (!el || D.status !== 'ready') return;
+    const pub = function (p) { return !p.is_private; };
+    const all = visiblePosts('all').filter(pub);
+    const has = {
+      board: all.filter(function (p) { return p.category !== 'poll'; }).some(isNew),
+      gear: (postsBy.gear ? visiblePosts('gear').filter(pub) : all.filter(function (p) { return p.category === 'gear'; })).some(isNew),
+      poll: (postsBy.poll ? visiblePosts('poll').filter(pub) : all.filter(function (p) { return p.category === 'poll'; })).some(isNew),
+      guide: tips().concat(kits()).some(isNew)
+    };
+    el.querySelectorAll('.hh-chips button[data-v]').forEach(function (b) {
+      const want = !!has[b.dataset.v];
+      const nd = b.querySelector('.okd');
+      if (b.querySelector('.hh-dot:not(.okd)')) { if (nd) nd.remove(); return; }
+      if (want && !nd) b.insertAdjacentHTML('beforeend', '<b class="hh-dot okd" aria-label="새 글 있음"></b>');
+      else if (!want && nd) nd.remove();
+    });
   }
 
   // ----- 매거진 줄: 카드뉴스 표지. 누르면 한 장씩 넘겨 본다 -----
@@ -3752,7 +3808,7 @@
     el.hidden = false;
     el.innerHTML = '<div class="hm-head">낭만 매거진</div><div class="hm-rail">' + list.map(function (n) {
       const cover = newsImgs(n)[0];
-      return `<button type="button" class="hm-card" data-a="news" data-v="${esc(n.id)}" aria-label="${esc(n.title)}">${cover ? `<img src="${escapeHtml(okbmFastImageUrl(cover, 320))}" alt="" loading="lazy" decoding="async">` : ''}${cover ? (n.is_active === false ? '<span><em>숨김</em></span>' : '') : `<span>${n.is_active === false ? '<em>숨김</em>' : ''}${esc(n.title)}</span>`}</button>`;
+      return `<button type="button" class="hm-card" data-a="news" data-v="${esc(n.id)}" aria-label="${esc(n.title)}">${nwN(n)}${cover ? `<img src="${escapeHtml(okbmFastImageUrl(cover, 320))}" alt="" loading="lazy" decoding="async">` : ''}${cover ? (n.is_active === false ? '<span><em>숨김</em></span>' : '') : `<span>${n.is_active === false ? '<em>숨김</em>' : ''}${esc(n.title)}</span>`}</button>`;
     }).join('') + (D.admin ? '<button type="button" class="hm-card add" data-a="new-news" data-v="magazine">' + ico(P.plus, 20) + '<span>매거진 올리기</span></button>' : '') + '</div>';
   }
   // 소식·매거진 보기 (아래에서 올라오는 창). 사진이 여러 장이면 옆으로 넘긴다
@@ -3760,6 +3816,7 @@
   function openNews(id, fromEl) {
     const n = D.news.find(function (x) { return String(x.id) === String(id); });
     if (!n) return;
+    markSeen(n.id);
     // 기능 사용 세기 (H8, 11-16 대표님): 매거진은 전체(feat_mag_open)와 한 편마다(feat_mag_ + id 앞 8자리), 소식은 feat_news_open.
     // 홈·지도 첫 알림창·라운지 어디서 열어도 여기를 지난다. 관리자는 home-metrics.js가 세지 않는다.
     if (typeof window.okbmMetric === 'function') {
@@ -5263,7 +5320,7 @@
     box.innerHTML = list.length ? bar + list.map(function (p, i) {
       const lk = Number(p.likes_count) || 0;
       const best = hot && i === 0 && lk >= 1 ? '<span class="lm-best">좋아요 많은 후기</span>' : '';
-      return `<button type="button" class="lm-gl" data-a="gear-post" data-v="${esc(p.id)}">${best}<b>${esc(p.title)}</b>${p.gear_review ? rvSumHtml(p.gear_review) : ''}<small>${esc([p.nickname, ago(p.created_at)].filter(Boolean).join(' · '))}${st.gk === 'review' ? ` · <span class="lk">${ico(P.heart, 12)}${lk}</span>` : ''} · ${esc((st.gk === 'review' ? '댓글 ' : '답변 ') + (Number(p.comments_count) || 0))}</small></button>`;
+      return `<button type="button" class="lm-gl" data-a="gear-post" data-v="${esc(p.id)}">${best}<b>${esc(p.title)}${nwN(p)}</b>${p.gear_review ? rvSumHtml(p.gear_review) : ''}<small>${esc([p.nickname, ago(p.created_at)].filter(Boolean).join(' · '))}${st.gk === 'review' ? ` · <span class="lk">${ico(P.heart, 12)}${lk}</span>` : ''} · ${esc((st.gk === 'review' ? '댓글 ' : '답변 ') + (Number(p.comments_count) || 0))}</small></button>`;
     }).join('') : '<div class="lm-empty">' + (st.gk === 'review' ? '아직 이 장비 후기가 없어요' : '아직 이 장비 질문이 없어요') + '</div>';
   }
   // 같이 사용하는 낭만루터 수: 이 장비를 내 장비에 둔 회원 수(누군지는 숨김) (I8)
@@ -5653,6 +5710,7 @@
     if (e.target.closest('a.lm-out')) return;
     if (t.tagName === 'A' && a !== 'deal-ig' && a !== 'body-yt') return;
     loungeMetric(a, v, item);
+    if (t.dataset.id && a === 'lounge') markSeen(t.dataset.id);
     switch (a) {
       case 'x': toggleItem(item); break;
       case 'photo-view': { // 글 사진을 누르면 그 사진부터 크게 본다(photo-viewer.js). 글은 접히거나 펼쳐지지 않는다
