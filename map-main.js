@@ -2224,7 +2224,8 @@ function updateSmartResetButtons() {
 
       // 산불조심기간 입산통제 띠(대표님 11-05 시안 v5·v4). 철마다 산림청 '입산 가능 지역 안내' 지도에 박지 좌표를 맞대 본
       // 결과를 spot_fire_closures(SUPABASE_I1)에서 받는다. 오늘이 기간 안인 줄만 받아서 기간이 지나면 띠가 저절로 사라진다.
-      // level: in·edge(통제구역 안·경계) → 강한 띠, near(200m 안) → 약한 띠. 자리는 이름 줄 바로 아래(야영금지 띠 자리)
+      // level: in·edge(통제구역 안·경계) → 강한 띠, near(200m 안) → 약한 띠,
+      // trail(통제구역 안이지만 바로 옆 등산로가 산림청 지도에 개방 구간, 대표님 12-02 시안 A) → 약한 띠. 자리는 이름 줄 바로 아래(야영금지 띠 자리)
       var FIRE_CLOSURE_MAP_URL = 'https://hiking.kworks.co.kr/';
       var fireClosures = null; // 박지 번호 → { level, starts_on, ends_on }
 
@@ -2246,6 +2247,16 @@ function updateSmartResetButtons() {
             '<div style="display:flex; align-items:center; gap:6px; font-size:13.5px; font-weight:700; color:#f2f2f3;">' + dot + '근처가 입산통제구역이에요</div>' +
             '<div style="margin-top:5px; color:#8b8b93;">' + fireClosureDateLabel(c.ends_on) + '까지 오르는 길이 막혔을 수 있어요.</div>' +
             '<div style="' + line + ' color:#8b8b93;"><span>들머리에서 가는 길을 확인하세요.</span>' + link + '</div>' +
+          '</div>';
+        }
+        if (c.level === 'trail') {
+          return card +
+            '<div style="display:flex; align-items:center; gap:6px;">' + dot +
+              '<span style="font-size:13.5px; font-weight:700; color:#f2f2f3;">입산통제구역 내 개방 등산로</span>' +
+              '<span style="margin-left:auto; font-size:12px; font-weight:600; color:#f2f2f3; white-space:nowrap;">' + fireClosureDateLabel(c.starts_on) + ' ~ ' + fireClosureDateLabel(c.ends_on) + '</span>' +
+            '</div>' +
+            '<div style="margin-top:5px; color:#8b8b93;">산림청 지도에 박지 인접 등산로가 개방 구간으로 표시돼요.</div>' +
+            '<div style="' + line + ' color:#8b8b93;"><span>구간별 개방·통제는 관할 지자체 고시를 확인하세요.</span>' + link + '</div>' +
           '</div>';
         }
         return card +

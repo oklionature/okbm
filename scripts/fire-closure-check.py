@@ -6,6 +6,7 @@
   in   통제구역 안 (박지 둘레 10m가 90% 넘게 덮임)
   edge 경계선 걸침 (둘레 10m 일부가 덮임)
   near 통제구역까지 200m 안
+  trail 안·경계지만 박지 옆 등산로가 지도에 개방 구간(올리브선)으로 나옴 → 약한 띠(대표님 12-02)
   -    해당 없음
 
 쓰는 법
@@ -29,7 +30,10 @@ from datetime import datetime, timedelta, timezone
 
 # 지금 철. 산림청·지자체 입산통제 기간(국립공원 탐방로 통제와 다르다)
 SEASON = {"name": "2026-가을", "starts_on": "2026-11-01", "ends_on": "2026-12-15"}
-SKIP_IDS = {"19"}  # 간월재: 이미 야영금지
+SKIP_IDS = {"19", "511"}  # 간월재: 이미 야영금지 / 성주 백마산: 성주군 고시로 따로 넣음(season 2026-성주군고시)
+# 타일은 입산통제구역(면)만 본다. 산림청 지도에 박지로 가는 길이 '등산통제구간'(빨간 선)으로만 나와
+# 판정이 '-'인 곳을 손으로 넣는다. 철이 바뀌면 지도를 다시 보고 고친다.
+TRAIL_CLOSED = {"551": "in"}  # 거제 중봉산: 대금리→정상 길 등산통제구간(2026-가을, 수정 건의 백패킹꿈나무 11-21)
 
 TILE_URL = "https://new_timg3.kworks.co.kr:8443/05_overlay/04_crtlmtn/v_fix/L{lv:02d}/R{r:08x}/C{c:08x}.png"
 RES = {10: 2.0108373550080434, 12: 0.5027093387520108}  # m/px (지도 SDK lvResolution)
@@ -62,9 +66,10 @@ def to_utmk(lat, lng):
     return 1000000.0 + x, 2000000.0 + y
 
 
-def png_alpha(data):
-    """PNG를 풀어 칸마다 불투명도(0~255) 2차원 배열로 돌려준다. 이 타일들(팔레트·RGB·RGBA, 비월 없음)만 다룬다."""
-    pos, idat, plte_a = 8, b"", None
+def png_alpha(data, rgb=False):
+    """PNG를 풀어 칸마다 불투명도(0~255) 2차원 배열로 돌려준다. rgb=True면 (r, g, b) 배열.
+    이 타일들(팔레트·RGB·RGBA, 비월 없음)만 다룬다."""
+    pos, idat, plte_a, plte = 8, b"", None, b""
     w = h = depth = ctype = 0
     while pos < len(data):
         ln, kind = struct.unpack(">I4s", data[pos:pos + 8])
@@ -73,6 +78,8 @@ def png_alpha(data):
             w, h, depth, ctype = struct.unpack(">IIBB", chunk[:10])
         elif kind == b"tRNS":
             plte_a = chunk
+        elif kind == b"PLTE":
+            plte = chunk
         elif kind == b"IDAT":
             idat += chunk
         pos += 12 + ln
@@ -100,6 +107,15 @@ def png_alpha(data):
         prev = line
     out = []
     for line in rows:
+        if rgb:
+            if ctype == 3:
+                per = 8 // depth
+                idx = [(line[x // per] >> (8 - depth * (x % per + 1))) & ((1 << depth) - 1) for x in range(w)]
+                out.append([tuple(plte[v * 3:v * 3 + 3]) for v in idx])
+            else:
+                step = {2: 3, 6: 4}[ctype]
+                out.append([tuple(line[x * step:x * step + 3]) for x in range(w)])
+            continue
         if ctype == 3:
             per = 8 // depth
             idx = [(line[x // per] >> (8 - depth * (x % per + 1))) & ((1 << depth) - 1) for x in range(w)]
@@ -130,6 +146,60 @@ def covered(lv, gx, gy):
     return bool(t) and t[int(gy) % TILE][int(gx) % TILE] > 40
 
 
+# 산림청 지도 바탕 그림(01_jk)에는 등산로가 상태별 색으로 그려져 있다(대표님 12-02, 월류봉).
+# 올리브색 가는 선 = 범례 '등산가능구역'(개방 구간), 검붉은 굵은 선 = '등산통제구역'.
+# 통제구역 면 안 박지라도 바로 옆 등산로가 개방 구간이면 trail(입산통제구역 내 개방 등산로, 약한 띠)로 낮춘다.
+JK_URL = "https://new_timg1.kworks.co.kr:8443/01_jk/v_fix/12/{c1}/{c2}/{r1}/12_{c}_{r}.png"
+JK_X0, JK_Y0, JK_TILE, JK_PX_PER_M = 254440.0, 1232737.0, 400, 2  # 원점(왼쪽 아래)·400px·0.5m/px
+TRAIL_LOOK_M, TRAIL_ON_M = 40, 15
+_jk = {}
+
+
+def jk_pixel(x, y):
+    c, r = int((x - JK_X0) * JK_PX_PER_M // JK_TILE), int((y - JK_Y0) * JK_PX_PER_M // JK_TILE)
+    if (c, r) not in _jk:
+        url = JK_URL.format(c1=c // 1000, c2=c % 1000, r1=r // 1000, c=c, r=r)
+        body = subprocess.run(["curl", "-sf", "--max-time", "20", url], capture_output=True).stdout
+        _jk[(c, r)] = png_alpha(body, rgb=True) if body else None
+    t = _jk[(c, r)]
+    if not t:
+        return None
+    px = min(max(int((x - JK_X0) * JK_PX_PER_M - c * JK_TILE), 0), JK_TILE - 1)
+    py = min(max(int(JK_TILE - ((y - JK_Y0) * JK_PX_PER_M - r * JK_TILE)), 0), JK_TILE - 1)
+    return t[py][px]
+
+
+def trail_kind(p):
+    r, g, b = p
+    if 75 <= r <= 110 and 95 <= g <= 130 and 10 <= b <= 55 and g > r:
+        return "open"
+    if (r >= 110 and g <= 70 and b <= 45 and r - g > 60) or (r >= 150 and g <= 20 and b <= 20):
+        return "closed"
+    return None
+
+
+def nearest_trails(lat, lng):
+    """박지 둘레 TRAIL_LOOK_M 안에서 개방·통제 등산로까지 가장 가까운 거리(m)."""
+    x, y = to_utmk(lat, lng)
+    best = {"open": None, "closed": None}
+    for iy in range(-TRAIL_LOOK_M, TRAIL_LOOK_M + 1):
+        for ix in range(-TRAIL_LOOK_M, TRAIL_LOOK_M + 1):
+            d = math.hypot(ix, iy)
+            if d > TRAIL_LOOK_M:
+                continue
+            p = jk_pixel(x + ix, y + iy)
+            k = p and trail_kind(p)
+            if k and (best[k] is None or d < best[k]):
+                best[k] = d
+    return best["open"], best["closed"]
+
+
+def on_open_trail(lat, lng):
+    """개방 등산로가 있고, 통제 등산로가 15m 안에 없으며 개방 쪽보다 멀면 참."""
+    o, c = nearest_trails(lat, lng)
+    return o is not None and (c is None or (c > TRAIL_ON_M and c >= o))
+
+
 def check(lat, lng):
     """(level, 통제구역까지 거리 m)"""
     x, y = to_utmk(lat, lng)
@@ -153,7 +223,10 @@ def check(lat, lng):
             tot += 1
             hit += covered(12, px, py)
     share = hit / tot if tot else 0
-    return ("in" if share >= 0.9 else "edge" if share > 0.05 else "near"), round(best)
+    level = "in" if share >= 0.9 else "edge" if share > 0.05 else "near"
+    if level != "near" and on_open_trail(lat, lng):
+        level = "trail"
+    return level, round(best)
 
 
 def main():
@@ -180,6 +253,8 @@ def main():
 
     with cf.ThreadPoolExecutor(8) as ex:
         results = list(ex.map(lambda s: (s[0], *check(s[1], s[2])), spots))
+    results = [(sid, TRAIL_CLOSED[sid], 0) if lv == "-" and sid in TRAIL_CLOSED else (sid, lv, dist)
+               for sid, lv, dist in results]
 
     for sid, level, dist in results:
         print(f"-- {sid}\t{level}\t{'' if dist is None else str(dist) + 'm'}", file=sys.stderr)
