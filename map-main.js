@@ -6417,7 +6417,8 @@ window.fetchNaverBlogRealMeta = async function(url, titleDomId, imgDomId, fallba
           rate_limited: '잠시 후 다시 시도해 주세요.',
           no_spot: '박지를 찾지 못했어요.',
           own_link: '내 콘텐츠에는 추천·신고할 수 없어요.',
-          forbidden: '권한이 없어요.'
+          forbidden: '권한이 없어요.',
+          insta_share: '인스타 공유 주소를 원래 게시물 주소로 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'
         };
         function esc(t) { return escapeHtml(t == null ? '' : String(t)); }
         function kindOf(url) {
@@ -6426,7 +6427,29 @@ window.fetchNaverBlogRealMeta = async function(url, titleDomId, imgDomId, fallba
           if (/^https:\/\/(www\.|m\.)?youtube\.com\/(watch\?([^#\s]*&)?v=|live\/)[A-Za-z0-9_-]{11}/i.test(u) || /^https:\/\/youtu\.be\/[A-Za-z0-9_-]{11}/i.test(u)) return 'yt';
           if (/^https:\/\/(m\.)?blog\.naver\.com\/([A-Za-z0-9_-]+\/[0-9]+|PostView\.naver\?.*logNo=[0-9]+)/i.test(u)) return 'blog';
           if (/^https:\/\/(www\.)?instagram\.com\/(?:[A-Za-z0-9._]{1,30}\/)?(p|reel|reels|tv)\/[A-Za-z0-9_-]+/i.test(u)) return 'insta';
+          if (isInstaShare(u)) return 'insta';
           return '';
+        }
+        // 인스타 앱 '링크 복사'가 주는 공유용 주소(instagram.com/share/…)에는 게시물 코드가 없다.
+        // 등록할 때 microlink로 한 번 따라가 원래 게시물 주소로 바꿔 저장한다.
+        function isInstaShare(u) {
+          return /^https:\/\/(www\.|m\.)?instagram\.com\/share\/(?:(?:p|reel|reels|tv)\/)?[A-Za-z0-9_-]+/i.test(String(u || ''));
+        }
+        // 서버(okbm_creator_link_kind)가 받는 모양으로 맞춘다: https://www.instagram.com/{p|reel|tv}/코드/
+        // 아이디가 붙은 주소(instagram.com/아이디/reel/코드)도 여기서 아이디를 뺀다.
+        function instaCanon(u) {
+          var m = String(u || '').match(/^https?:\/\/(?:www\.|m\.)?instagram\.com\/(?:(?!share\/)[A-Za-z0-9._]{1,30}\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
+          if (!m) return '';
+          var kind = m[1].toLowerCase() === 'reels' ? 'reel' : m[1].toLowerCase();
+          return 'https://www.instagram.com/' + kind + '/' + m[2] + '/';
+        }
+        async function resolveInstaShare(u) {
+          try {
+            var res = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(u));
+            if (!res.ok) return '';
+            var body = await res.json();
+            return instaCanon(body && body.data && body.data.url);
+          } catch (e) { return ''; }
         }
         function errText(e) {
           var m = String((e && (e.message || e.details)) || e || '');
@@ -6643,6 +6666,11 @@ window.fetchNaverBlogRealMeta = async function(url, titleDomId, imgDomId, fallba
           for (var i = 0; i < urls.length; i++) {
             var url = urls[i];
             try {
+              if (kindOf(url) === 'insta') {
+                var canon = isInstaShare(url) ? await resolveInstaShare(url) : instaCanon(url);
+                if (!canon) { fails.push(ERR.insta_share); continue; }
+                url = canon;
+              }
               var title = kindOf(url) === 'yt' ? await youtubeTitle(url) : '';
               await rpc('add_spot_creator_link', { p_spot_id: sId, p_url: url, p_title: title });
               ok++;
