@@ -9146,33 +9146,26 @@ window._pastTripHideSpotSuggest = function() {
   }
 };
 
-window._pastTripShowSpotChoice = function(show) {
-  var existing = document.getElementById('pastTripSpotChoiceOverlay');
-  if (!show) {
-    if (existing) existing.remove();
-    return;
-  }
-  if (existing) existing.remove();
+// 등록 안 된 장소면 장소 칸 아래에 '새 박지로 제보' 스위치를 보인다(대표님 12-05). 기본은 켜짐, 끄면 나만 보기로만 남는다.
+// 올리기가 끝나면 이 글 번호(feed_id)를 붙인 제보를 보내고, 박지로 반영되면 서버가 글을 공개한다(SUPABASE_I45)
+window._ptwShowPropose = function(show) {
+  var card = document.getElementById('pastTripProposeCard');
+  if (!card) return;
+  card.hidden = !show;
+  if (show) window._ptwRenderPropose();
+};
+
+window._ptwRenderPropose = function() {
   var st = window.__pastTripRegisterState || {};
-  var name = String(st.spotName || '').trim();
-  var input = document.getElementById('pastTripSpotInput');
-  if (input && input.value) name = String(input.value || '').trim();
-  var esc = window._pastTripEsc || function(s) { return String(s || ''); };
-  var ov = document.createElement('div');
-  ov.id = 'pastTripSpotChoiceOverlay';
-  ov.style.cssText = 'position:fixed; inset:0; z-index:2147483647; background:rgba(0,0,0,0.72); display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;';
-  ov.onclick = function(e) { if (e.target === ov) window._pastTripShowSpotChoice(false); };
-  ov.innerHTML =
-    '<div style="width:100%; max-width:320px; background:#17171b; border-radius:14px; border:1px solid rgba(255,255,255,0.12); padding:16px; display:flex; flex-direction:column; gap:12px; box-sizing:border-box; box-shadow:0 16px 40px rgba(0,0,0,0.55);" onclick="event.stopPropagation();">' +
-      '<div style="font-size:0.92rem; font-weight:900; color:#fff; text-align:center;">장소를 등록하시겠습니까?</div>' +
-      (name ? ('<div style="font-size:0.78rem; font-weight:800; color:#f2f2f3; text-align:center; word-break:break-all;">' + esc(name) + '</div>') : '') +
-      '<div style="font-size:0.68rem; color:#8b8b93; line-height:1.5; text-align:center;">등록하기를 선택하시면 제보창으로 연결됩니다.<br>등록하지 않기를 선택하시면 나만보기와 이 기록에 저장됩니다.</div>' +
-      '<div style="display:flex; gap:8px;">' +
-        '<button type="button" onclick="window.choosePastTripSpotRegister();" style="flex:1; height:40px; border-radius:10px; border:1px solid rgba(255,255,255,0.18); background:#f2f2f3; color:#000; font-size:0.78rem; font-weight:900; cursor:pointer;">등록하기</button>' +
-        '<button type="button" onclick="window.choosePastTripSpotSkip();" style="flex:1; height:40px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04); color:#d1d1d6; font-size:0.78rem; font-weight:800; cursor:pointer;">등록하지 않기</button>' +
-      '</div>' +
-    '</div>';
-  document.body.appendChild(ov);
+  var on = st.proposeOff !== true;
+  var sw = document.getElementById('pastTripProposeSwitch');
+  var hint = document.getElementById('pastTripProposeHint');
+  if (sw) sw.setAttribute('aria-checked', String(on));
+  if (hint) {
+    hint.textContent = !on ? '제보하지 않아요. 나만 보기로만 남아요.'
+      : st.publishOff === true ? '지금은 나만 보기로 저장돼요. 검수해서 박지로 등록되면 이 후기에 박지가 붙어요.'
+      : '지금은 나만 보기로 저장돼요. 검수해서 박지로 등록되면 공개 피드로 바뀌고 포인트도 들어가요.';
+  }
 };
 
 window._pastTripShowSpotDetail = function(show) {
@@ -9192,9 +9185,9 @@ window._pastTripSetSpotBadge = function(kind) {
     badge.style.fontSize = '0.62rem';
     badge.style.lineHeight = '1.35';
   } else if (kind === 'unregistered') {
-    badge.textContent = '비등록 장소는 나만보기에 저장됩니다. 추후 등록될경우 노출됩니다.';
+    badge.textContent = '등록 안 된 장소예요';
     badge.style.color = '#f2f2f3';
-    badge.style.fontSize = 'calc(0.62rem + 3pt)';
+    badge.style.fontSize = '0.62rem';
     badge.style.lineHeight = '1.35';
   } else {
     badge.textContent = '등록 장소를 선택하면 마이데이터에 합산됩니다.';
@@ -9369,200 +9362,9 @@ window.confirmPastTripCustomSpot = function() {
   if (elevInput) elevInput.value = '';
   if (regionInput) regionInput.value = '';
   window._pastTripSetSpotBadge('unregistered');
-  window._pastTripShowSpotDetail(false);
-  if (typeof showToast === 'function') {
-    showToast('등록된 장소가 아닌 경우 나만보기로 이동됩니다.', 'info', 2600);
-  }
-  window._pastTripShowSpotChoice(true);
-};
-
-window._pastTripParkForProposal = function() {
-  var past = document.getElementById('pastTripRegisterModal');
-  if (past) past.style.display = 'none';
-  if (window.__pastTripProposalObserver) {
-    try { window.__pastTripProposalObserver.disconnect(); } catch (e) {}
-    window.__pastTripProposalObserver = null;
-  }
-  var check = function() {
-    var live = document.getElementById('pastTripRegisterModal');
-    if (!live) {
-      if (window.__pastTripProposalObserver) {
-        try { window.__pastTripProposalObserver.disconnect(); } catch (e2) {}
-        window.__pastTripProposalObserver = null;
-      }
-      return;
-    }
-    var ov = document.getElementById('customModalOverlay');
-    var banner = document.getElementById('pinPickerBanner');
-    var overlayOn = !!(ov && window.getComputedStyle(ov).display !== 'none');
-    var bannerOn = !!(banner && window.getComputedStyle(banner).display !== 'none');
-    if (overlayOn || bannerOn) return;
-    live.style.display = 'flex';
-    if (window.__pastTripProposalObserver) {
-      try { window.__pastTripProposalObserver.disconnect(); } catch (e3) {}
-      window.__pastTripProposalObserver = null;
-    }
-  };
-  var observer = new MutationObserver(check);
-  window.__pastTripProposalObserver = observer;
-  var overlay = document.getElementById('customModalOverlay');
-  var banner = document.getElementById('pinPickerBanner');
-  if (overlay) observer.observe(overlay, { attributes: true, attributeFilter: ['style', 'class'] });
-  if (banner) observer.observe(banner, { attributes: true, attributeFilter: ['style', 'class'] });
-};
-
-window.choosePastTripSpotRegister = function() {
-  window._pastTripShowSpotChoice(false);
-  var st = window.__pastTripRegisterState || {};
-  var name = st.spotName || '';
-  var input = document.getElementById('pastTripSpotInput');
-  if (input && input.value) name = String(input.value || '').trim();
-  st.spotName = name;
-  st.spotId = '';
-  st.spotPath = 'proposal';
-  window.__pastTripRegisterState = st;
   window._pastTripShowSpotDetail(true);
-  window._pastTripSetSpotBadge('unregistered');
-
-  if (typeof window.openUserProposalModal === 'function') {
-    window.openUserProposalModal(name, 0, 0, '');
-    var overlay = document.getElementById('customModalOverlay');
-    if (overlay) overlay.style.setProperty('z-index', '2147483646', 'important');
-    window._pastTripParkForProposal();
-    return;
-  }
-
-  // index 등 map 제보 모달이 없는 페이지 → 지도로 이동 후 제보 창 오픈
-  try {
-    sessionStorage.setItem('okbm_pending_past_trip_register', JSON.stringify(window._pastTripBuildDraft()));
-  } catch (e) {}
-  var url = 'map.html?propose_spot=' + encodeURIComponent(name || '') + '&from_past_trip=1';
-  window.location.assign(url);
+  window._ptwShowPropose(true);
 };
-
-window.choosePastTripSpotSkip = function() {
-  window._pastTripShowSpotChoice(false);
-  var st = window.__pastTripRegisterState || {};
-  st.spotPath = 'skip';
-  st.spotId = '';
-  window.__pastTripRegisterState = st;
-  window._pastTripShowSpotDetail(true);
-  window._pastTripSetSpotBadge('unregistered');
-  var regionInput = document.getElementById('pastTripRegionInput');
-  if (regionInput) regionInput.focus();
-};
-
-window._pastTripBuildDraft = function() {
-  var st = window.__pastTripRegisterState || {};
-  var dateInput = document.getElementById('pastTripDateInput');
-  var spotInput = document.getElementById('pastTripSpotInput');
-  var elevInput = document.getElementById('pastTripElevInput');
-  var regionInput = document.getElementById('pastTripRegionInput');
-  var ytInput = document.getElementById('pastTripYoutubeInput');
-  var naverInput = document.getElementById('pastTripNaverInput');
-  return {
-    date: dateInput ? String(dateInput.value || '').trim() : '',
-    spotName: spotInput ? String(spotInput.value || '').trim() : String(st.spotName || ''),
-    spotId: String(st.spotId || ''),
-    spotPath: String(st.spotPath || 'proposal'),
-    elev: elevInput ? String(elevInput.value || '').trim() : String(st.elev || ''),
-    region: regionInput ? String(regionInput.value || '').trim() : String(st.region || ''),
-    items: Array.isArray(st.items) ? st.items : [],
-    photos: Array.isArray(st.photos) ? st.photos.filter(function(u) {
-      return typeof u === 'string' && (u.startsWith('https://') || u.startsWith('http://'));
-    }) : [],
-    photoMemos: Array.isArray(st.photoMemos) ? st.photoMemos : [],
-    memoMode: st.memoMode || 'single',
-    singleMemo: String(st.singleMemo || ''),
-    photoIndex: Number(st.photoIndex) || 0,
-    youtube: ytInput ? String(ytInput.value || '').trim() : '',
-    blog: naverInput ? String(naverInput.value || '').trim() : ''
-  };
-};
-
-window._pastTripApplyDraft = function(draft) {
-  if (!draft || typeof draft !== 'object') return;
-  var st = window.__pastTripRegisterState || {};
-  st.spotId = String(draft.spotId || '');
-  st.spotName = String(draft.spotName || '');
-  st.spotPath = String(draft.spotPath || '');
-  st.elev = String(draft.elev || '');
-  st.region = String(draft.region || '');
-  st.items = Array.isArray(draft.items) ? draft.items : [];
-  st.photos = Array.isArray(draft.photos) ? draft.photos : [];
-  st.photoMemos = Array.isArray(draft.photoMemos) ? draft.photoMemos : [];
-  st.memoMode = draft.memoMode || 'single';
-  st.singleMemo = String(draft.singleMemo || '');
-  st.photoIndex = Number(draft.photoIndex) || 0;
-  window.__pastTripRegisterState = st;
-
-  var dateInput = document.getElementById('pastTripDateInput');
-  if (dateInput && draft.date) dateInput.value = draft.date;
-  if (typeof window._pastTripSyncDateDisplay === 'function') window._pastTripSyncDateDisplay();
-
-  var spotInput = document.getElementById('pastTripSpotInput');
-  if (spotInput) spotInput.value = st.spotName;
-
-  var elevInput = document.getElementById('pastTripElevInput');
-  if (elevInput) elevInput.value = st.elev;
-
-  var regionInput = document.getElementById('pastTripRegionInput');
-  if (regionInput) regionInput.value = st.region;
-
-  var ytInput = document.getElementById('pastTripYoutubeInput');
-  if (ytInput && draft.youtube) ytInput.value = draft.youtube;
-  var naverInput = document.getElementById('pastTripNaverInput');
-  if (naverInput && draft.blog) naverInput.value = draft.blog;
-
-  if (st.spotPath === 'proposal' || st.spotPath === 'skip' || !st.spotId) {
-    window._pastTripShowSpotDetail(true);
-    window._pastTripSetSpotBadge(st.spotId ? 'registered' : 'unregistered');
-  } else {
-    window._pastTripSetSpotBadge('registered');
-  }
-
-  if (typeof window._pastTripRenderGearList === 'function') window._pastTripRenderGearList();
-  if (typeof window._pastTripRenderPhotoStage === 'function') window._pastTripRenderPhotoStage();
-  if (typeof window.updatePastTripMemoCount === 'function') window.updatePastTripMemoCount();
-};
-
-window.okbmMaybeReopenPastTripRegister = function() {
-  try {
-    var params = new URLSearchParams(location.search || '');
-    if (params.get('reopen_past_trip') !== '1') return;
-    var draft = null;
-    try { draft = JSON.parse(sessionStorage.getItem('okbm_pending_past_trip_register') || 'null'); } catch (e) { draft = null; }
-    params.delete('reopen_past_trip');
-    var q = params.toString();
-    if (typeof history !== 'undefined' && history.replaceState) {
-      history.replaceState({}, '', location.pathname + (q ? ('?' + q) : '') + (location.hash || ''));
-    }
-    setTimeout(function() {
-      if (typeof window.openUserProfileModal === 'function') {
-        try { window.openUserProfileModal(); } catch (e2) {}
-      }
-      if (typeof window.openPastTripRegisterModal === 'function') {
-        window.openPastTripRegisterModal();
-        if (draft) window._pastTripApplyDraft(draft);
-      }
-      try { sessionStorage.removeItem('okbm_pending_past_trip_register'); } catch (e3) {}
-    }, 500);
-  } catch (e) {
-    console.warn('[romantic-sync.js:okbmMaybeReopenPastTripRegister]', e);
-  }
-};
-
-if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-      if (typeof window.okbmMaybeReopenPastTripRegister === 'function') window.okbmMaybeReopenPastTripRegister();
-    });
-  } else {
-    setTimeout(function() {
-      if (typeof window.okbmMaybeReopenPastTripRegister === 'function') window.okbmMaybeReopenPastTripRegister();
-    }, 0);
-  }
-}
 
 window.selectPastTripSpot = function(spot, isUnregistered) {
   var st = window.__pastTripRegisterState || {};
@@ -9591,16 +9393,13 @@ window.selectPastTripSpot = function(spot, isUnregistered) {
   if (confirmBtn) confirmBtn.style.display = 'none';
 
   if (st.spotId) {
-    window._pastTripShowSpotChoice(false);
+    window._ptwShowPropose(false);
     window._pastTripShowSpotDetail(true);
     window._pastTripSetSpotBadge('registered');
   } else {
-    window._pastTripShowSpotDetail(false);
+    window._pastTripShowSpotDetail(true);
     window._pastTripSetSpotBadge('unregistered');
-    if (typeof showToast === 'function') {
-      showToast('등록된 장소가 아닌 경우 나만보기로 이동됩니다.', 'info', 2600);
-    }
-    window._pastTripShowSpotChoice(true);
+    window._ptwShowPropose(true);
   }
 };
 
@@ -9642,7 +9441,8 @@ window.openPastTripRegisterModal = function(ev) {
 
   window.__pastTripRegisterState = {
     photos: [], photoMemos: [], presetId: '', items: [], elev: '', region: '',
-    spotId: '', spotName: '', spotPath: '', memoMode: 'single', singleMemo: '', photoIndex: 0
+    spotId: '', spotName: '', spotPath: '', memoMode: 'single', singleMemo: '', photoIndex: 0,
+    proposeOff: false, photoGeo: null
   };
   var maxDate = window._pastTripYesterdayIso();
   var prefill = String(window.__pastTripPrefillDate || '').trim();
@@ -9696,9 +9496,9 @@ window.openPastTripRegisterModal = function(ev) {
       '.ptw-plog-msg{min-width:0;font-size:0.72rem;line-height:1.5;color:#8b8b93;font-weight:700}.ptw-plog-msg b{display:block;font-size:0.80rem;color:#6ee7b7;font-weight:900}.ptw-plog-msg.warn b{color:#fbbf24}' +
       '.ptw-plog-slot.bad{border-color:#fbbf24;border-style:solid}' +
       '.ptw-plog-msg button{margin-top:4px;background:none;border:0;padding:0;color:#8b8b93;font-size:0.68rem;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit}' +
-      '.ptw-done{position:absolute;inset:0;z-index:30;background:#0f0f11;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;gap:12px;padding:24px;text-align:center}.ptw-done[hidden]{display:none}.ptw-done .ck{width:56px;height:56px;border-radius:50%;background:#ffffff;color:#000000;font-size:1.6rem;font-weight:900;display:flex;align-items:center;justify-content:center}' +
+      '.ptw-done{position:absolute;inset:0;z-index:30;background:#0f0f11;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;gap:18px;padding:28px;text-align:center}.ptw-done[hidden]{display:none}.ptw-done .ck{width:56px;height:56px;border-radius:50%;background:#ffffff;color:#000000;font-size:1.6rem;font-weight:900;display:flex;align-items:center;justify-content:center}' +
       '.ptw-done>:first-child{margin-top:auto}.ptw-done>:last-child{margin-bottom:auto}.ptw-done>*{flex-shrink:0}' +
-      '.ptw-done h6{margin:0;font-size:1.05rem;font-weight:900;color:#fff}.ptw-done p{margin:0;font-size:0.78rem;color:#8b8b93;line-height:1.55}.ptw-card{width:220px;height:150px;border-radius:14px;background:#17171b;position:relative;overflow:hidden}.ptw-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}' +
+      '.ptw-done h6{margin:0;font-size:1.05rem;font-weight:900;color:#fff}.ptw-done p{margin:0;max-width:300px;font-size:0.86rem;color:#d1d1d6;line-height:1.75;word-break:keep-all}.ptw-card{width:220px;height:150px;border-radius:14px;background:#17171b;position:relative;overflow:hidden}.ptw-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}' +
       '.ptw-card div{position:absolute;left:0;right:0;bottom:0;padding:24px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));text-align:left;font-size:0.66rem;color:#d1d1d6}.ptw-card b{display:block;font-size:0.82rem;color:#fff}' +
       '.ptw-row2{display:flex;gap:8px;width:100%;max-width:300px}.ptw-row2 button{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#f2f2f3;font-size:0.84rem;font-weight:900;cursor:pointer;font-family:inherit}.ptw-row2 button.p{background:#ffffff;border-color:#ffffff;color:#000000}' +
     '</style>' +
@@ -9736,6 +9536,10 @@ window.openPastTripRegisterModal = function(ev) {
           '<div id="pastTripSpotDetailPanel" style="display:none; flex-direction:column; gap:8px;">' +
             '<input type="text" id="pastTripRegionInput" maxlength="30" placeholder="지역 (시군구, 예: 평창)" style="height:38px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:10px; color:#d1d1d6; padding:0 12px; font-size:0.80rem; font-weight:700; outline:none; box-sizing:border-box;" />' +
             '<input type="text" id="pastTripElevInput" maxlength="12" placeholder="고도 (있으면 숫자, 예: 580)" style="height:38px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:10px; color:#d1d1d6; padding:0 12px; font-size:0.80rem; font-weight:700; outline:none; box-sizing:border-box;" />' +
+          '</div>' +
+          '<div id="pastTripProposeCard" class="ptw-pubcard" hidden>' +
+            '<div class="ptw-pub"><b>새 박지로 제보</b><button type="button" id="pastTripProposeSwitch" class="ptw-sw" role="switch" aria-checked="true" aria-label="새 박지로 제보"></button></div>' +
+            '<div id="pastTripProposeHint" role="status" style="font-size:0.72rem; font-weight:700; line-height:1.45; color:#8b8b93;"></div>' +
           '</div>' +
           '<div class="ptw-date"><label>날짜</label>' +
             '<input type="hidden" id="pastTripDateInput" value="' + maxDate + '" />' +
@@ -9817,7 +9621,7 @@ window.onPastTripSpotTyped = function() {
     st.spotId = '';
     st.spotPath = '';
     window._pastTripSetSpotBadge('');
-    window._pastTripShowSpotChoice(false);
+    window._ptwShowPropose(false);
     window._pastTripShowSpotDetail(false);
   }
   st.spotName = name;
@@ -10058,6 +9862,13 @@ window.submitPastTripRegister = async function() {
       window._pastTripSavePendingMedia(spot, ytUrl, blogUrl);
     }
 
+    if (isUnregistered && st.proposeOff !== true) {
+      newRecord.proposalSent = await window._ptwSendProposalForFeed((saved && saved.id) || recordId, newRecord, region);
+      if (!newRecord.proposalSent && typeof showToast === 'function') {
+        showToast('후기는 저장됐지만 박지 제보는 못 보냈어요. 지도에서 새 박지 제보로 다시 보내 주세요.', 'warn', 3200);
+      }
+    }
+
     // ④ 박지 후기: 피드는 이미 올라갔으니 후기가 안 돼도 피드는 그대로 둔다
     // 별점을 안 눌렀으면 박지 후기에는 아무것도 남기지 않는다(칩·한 줄도 X, 대표님 11-09: 별점 없는 후기는 받지 않음)
     if (review && review.star > 0 && !isUnregistered && review.spotId === spotId && window.okbmSpotReviewPick) {
@@ -10106,6 +9917,56 @@ window.submitPastTripRegister = async function() {
 
 // 추억등록: 지금 상태로 올리면 피드에 공개되는지 등록 버튼 위에 알려 준다.
 // 공개 조건은 저장 때와 같다(등록된 박지 + 현장 사진 1장 이상). 규칙은 바꾸지 않는다.
+// 후기와 같이 새 박지 제보를 보낸다. 글 번호(feed_id)를 남겨 박지로 반영되면 서버가 이 글을 공개한다(SUPABASE_I45).
+// 위치는 사진 속 GPS가 있으면 쓰고, 없으면 이름·지역으로 검수한다.
+window._ptwSendProposalForFeed = async function(feedId, record, region) {
+  var st = window.__pastTripRegisterState || {};
+  var name = String((document.getElementById('pastTripSpotInput') || {}).value || st.spotName || '').trim();
+  var key = typeof window._pastTripNormSpotKey === 'function' ? window._pastTripNormSpotKey(name) : name;
+  if (!feedId || !name || (window._pastTripGenericSpotKeys && window._pastTripGenericSpotKeys[key])) return false;
+  if (typeof window.saveProposalToSupabase !== 'function') return false;
+  var geo = st.photoGeo && isFinite(st.photoGeo.lat) ? st.photoGeo : null;
+  var uid = String(okbmGetCurrentUserId() || '').trim();
+  var prof = (typeof safeGetJSON === 'function') ? safeGetJSON('user_profile', null) : null;
+  var nick = String((prof && prof.nickname) || localStorage.getItem('okbm_user_nick') || '').trim();
+  var prop = {
+    id: '신규제보_' + Date.now(),
+    type: 'proposal',
+    region: region || '',
+    spot_main: name,
+    spot_sub: '',
+    fullName: name,
+    elevation: record.elevation || '',
+    lat: geo ? geo.lat : 0,
+    lng: geo ? geo.lng : 0,
+    campsite_lat: geo ? geo.lat : 0,
+    campsite_lng: geo ? geo.lng : 0,
+    desc_summary: ['후기 글과 같이 들어온 제보', region ? '지역: ' + region : '', record.date ? '다녀온 날: ' + record.date : '',
+      geo ? '' : '사진에 위치 정보 없음', record.memo || ''].filter(Boolean).join('\n'),
+    youtubeUrls: record.youtube || '',
+    blogUrl: record.blog || '',
+    feed_id: String(feedId),
+    date: (typeof getFormattedNow === 'function') ? getFormattedNow() : new Date().toLocaleDateString(),
+    status: '검수대기',
+    author: nick,
+    nickname: nick,
+    userId: uid,
+    user_id: uid
+  };
+  var ok = false;
+  try { ok = await window.saveProposalToSupabase(prop, false); } catch (e) { console.warn('[romantic-sync.js:_ptwSendProposalForFeed]', e); }
+  if (!ok) return false;
+  var mine = (window.RomanticVault && typeof window.RomanticVault.read === 'function')
+    ? window.RomanticVault.read('okbm_my_proposals', [])
+    : safeGetJSON('okbm_my_proposals', []);
+  if (!Array.isArray(mine)) mine = [];
+  mine.unshift(prop);
+  if (window.RomanticVault && typeof window.RomanticVault.write === 'function') window.RomanticVault.write('okbm_my_proposals', mine, true);
+  try { localStorage.setItem('okbm_my_proposals', JSON.stringify(mine)); } catch (e2) {}
+  if (window.__reportRenderCache) delete window.__reportRenderCache['myprops'];
+  return true;
+};
+
 window._pastTripPublishState = function() {
   var st = window.__pastTripRegisterState || {};
   var hasSpot = !!String(st.spotId || '').trim();
@@ -10131,8 +9992,7 @@ window._pastTripRenderPublishHint = function() {
 };
 
 // 장소 선택·사진 변경 뒤에 안내를 다시 그린다.
-['_pastTripRenderPhotoStage', 'selectPastTripSpot', 'confirmPastTripCustomSpot', 'choosePastTripSpotRegister',
-  'choosePastTripSpotSkip', 'onPastTripSpotTyped'].forEach(function(name) {
+['_pastTripRenderPhotoStage', 'selectPastTripSpot', 'confirmPastTripCustomSpot', 'onPastTripSpotTyped'].forEach(function(name) {
   var orig = window[name];
   if (typeof orig !== 'function' || orig.__publishHintWrapped) return;
   var wrapped = function() {
@@ -10262,7 +10122,12 @@ window._ptwOnPhotosPicked = function(files) {
   window._ptwReadPhotoMeta(copy).then(function(meta) {
     if (!document.getElementById('pastTripRegisterModal')) return;
     if (meta.date) window._ptwApplyPhotoDate(meta.date);
-    if (meta.lat != null) window._ptwRenderGeo(window._ptwNearbySpots(meta.lat, meta.lng));
+    if (meta.lat != null) {
+      var sg = window.__pastTripRegisterState || {};
+      if (!sg.photoGeo) sg.photoGeo = { lat: Number(meta.lat), lng: Number(meta.lng) };
+      window._ptwRenderGeo(window._ptwNearbySpots(meta.lat, meta.lng));
+      window._ptwRenderPropose();
+    }
   });
 };
 
@@ -10299,7 +10164,8 @@ var PTW_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#8b8b93" stroke-wid
     if (el && window._pastTripPublishState() === 'unregistered') {
       el.textContent = st.publishOff === true
         ? '등록된 박지가 아니라서 나만 보기로 저장돼요. 나중에 박지로 등록돼도 공개하지 않아요.'
-        : '등록된 박지가 아니라서 지금은 나만 보기로 저장돼요. 이 장소가 박지로 등록되면 피드에 올라가요.';
+        : (st.proposeOff !== true ? '' : '등록된 박지가 아니라서 지금은 나만 보기로 저장돼요. 이 장소가 박지로 등록되면 피드에 올라가요.');
+      if (typeof window._ptwRenderPropose === 'function') window._ptwRenderPropose();
     } else if (el && window._pastTripPublishState() === 'ok' && st.publishOff === true) {
       el.textContent = '나만 보기로 저장돼요. 나중에 피드에 공개할 수 있어요.';
       el.style.color = '#8b8b93';
@@ -10382,6 +10248,15 @@ window._ptwInit = function(modal) {
       sp3.ploggingTakenDay = '';
       sp3.ploggingGeo = null;
       window._ptwRenderPlog();
+      return;
+    }
+    if (t.closest('#pastTripProposeSwitch')) {
+      var spp = window.__pastTripRegisterState || {};
+      spp.proposeOff = spp.proposeOff !== true;
+      window.__pastTripRegisterState = spp;
+      window._ptwRenderPropose();
+      window._pastTripRenderPublishHint();
+      if (typeof window._ptwScheduleDraftSave === 'function') window._ptwScheduleDraftSave();
       return;
     }
     var sw = t.closest('#pastTripPublishSwitch');
@@ -10644,13 +10519,13 @@ window._ptwShowDone = function(record, next) {
   var photo = (record.photos || [])[0] || '';
   var st = window.__pastTripRegisterState || {};
   var why = record.unregisteredSpot ? ('등록된 박지가 아니라서 나만 보기로 저장했어요. 마이데이터에는 합산돼요.' +
-      (record.wantPublic === true ? ' 이 장소가 박지로 등록되면 피드에 올라가요.' : ''))
+      (record.proposalSent ? ' 새 박지 제보도 같이 보냈어요.' : (record.wantPublic === true ? ' 이 장소가 박지로 등록되면 피드에 올라가요.' : '')))
     : (!(record.photos || []).length ? '현장 사진이 없어서 나만 보기로 저장했어요. 사진을 넣으면 피드에 올라가요.'
     : (st.publishOff ? '나만 보기로 저장했어요. 나중에 피드에 공개할 수 있어요.' : ''));
   var spotShort = String(record.spot || '').replace(/\s*\(.*?\)/g, '').trim();
   box.innerHTML = '<div class="ck">✓</div>' +
     '<h6>' + (pub ? '피드에 올라갔어요' : '나만 보기로 저장했어요') + '</h6>' +
-    '<p>' + (pub ? '다른 낭만루터들이 피드와 박지 후기에서 볼 수 있어요.' : esc(why)) + '</p>' +
+    '<p>' + (pub ? '다른 낭만루터들이 피드와 박지 후기에서 볼 수 있어요.' : esc(why).replace(/([요다]\.) /g, '$1<br>')) + '</p>' +
     (photo ? '<div class="ptw-card"><img src="' + escapeHtml(okbmSafeImageUrl(photo)) + '" alt="" referrerpolicy="no-referrer"><div><b>' + esc(spotShort) + '</b>' + esc(record.date || '') + '</div></div>' : '') +
     (record.ploggingPhoto ? '<p class="ptw-plog-done" style="display:inline-flex;align-items:center;gap:6px;color:#6ee7b7;font-weight:800;">' + window.okbmPlogIcon() + '플로깅 1번이 더해졌어요</p>' : '') +
     (pub ? '<p id="ptwFollowNews" hidden></p>' : '') +
@@ -10729,6 +10604,8 @@ window._ptwCollectDraft = function() {
     yt: val('pastTripYoutubeInput'),
     blog: val('pastTripNaverInput'),
     publishOff: !!st.publishOff,
+    proposeOff: st.proposeOff === true,
+    photoGeo: st.photoGeo || null,
     ploggingOn: st.ploggingOn === true,
     ploggingPhoto: String(st.ploggingPhoto || '').indexOf('https://') === 0 ? String(st.ploggingPhoto) : '',
     ploggingTakenDay: st.ploggingTakenDay || '',
@@ -10773,6 +10650,8 @@ window._ptwRestoreDraft = function(modal) {
   st.items = Array.isArray(d.items) ? d.items : [];
   st.presetId = String(d.presetId || '');
   st.publishOff = !!d.publishOff;
+  st.proposeOff = d.proposeOff === true;
+  st.photoGeo = d.photoGeo && isFinite(d.photoGeo.lat) && isFinite(d.photoGeo.lng) ? { lat: Number(d.photoGeo.lat), lng: Number(d.photoGeo.lng) } : null;
   st.ploggingOn = d.ploggingOn === true;
   st.ploggingPhoto = String(d.ploggingPhoto || '').indexOf('https://') === 0 ? String(d.ploggingPhoto) : '';
   st.ploggingTakenDay = /^\d{4}-\d{2}-\d{2}$/.test(String(d.ploggingTakenDay || '')) ? d.ploggingTakenDay : '';
@@ -10798,13 +10677,13 @@ window._ptwRestoreDraft = function(modal) {
     setVal('pastTripRegionInput', d.region);
     setVal('pastTripElevInput', String(d.elev || '').replace(/m$/i, ''));
     if (st.spotPath === 'registered') {
-      window._pastTripShowSpotChoice(false);
+      window._ptwShowPropose(false);
       window._pastTripShowSpotDetail(true);
       window._pastTripSetSpotBadge('registered');
     } else if (st.spotPath === 'choice') {
-      window._pastTripShowSpotDetail(false);
+      window._pastTripShowSpotDetail(true);
       window._pastTripSetSpotBadge('unregistered');
-      window._pastTripShowSpotChoice(true);
+      window._ptwShowPropose(true);
     }
   }
   window._pastTripSyncMemoInput();
@@ -13432,6 +13311,8 @@ window.saveProposalToSupabase = async function(proposalData, isCorrection) {
     payload.gpx_points = parseInt(proposalData.gpx_points, 10) || null;
     payload.gpx_km = parseFloat(proposalData.gpx_km) || null;
   }
+  // 후기와 같이 보낸 제보면 그 글 번호(SUPABASE_I45). 반영되면 서버가 글을 공개한다
+  if (!isCorrection && proposalData.feed_id) payload.feed_id = String(proposalData.feed_id);
 
   try {
     var res = await fetch(targetUrl + '/rest/v1/' + tableName, {

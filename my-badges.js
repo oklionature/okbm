@@ -152,7 +152,7 @@
     // 피드 완료 화면
     '.ptw-badge{width:100%;max-width:300px}',
     '.ptw-badge:empty{display:none}',
-    '.bdg-dn-note{margin:0;font-size:12.5px;color:#8b8b93}',
+    '.bdg-dn-note{margin:0;font-size:13px;color:#b4b4bb;line-height:1.6;word-break:keep-all}',
     '.bdg-dn-prog{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#f2f2f3;font:inherit;text-align:left;cursor:pointer}',
     '.bdg-dn-prog svg{width:46px;height:52px;flex:none}',
     '.bdg-dn-prog span{flex:1;min-width:0}.bdg-dn-prog b{display:block;font-size:13.5px}.bdg-dn-prog small{display:block;margin-top:2px;font-size:12px;color:#8b8b93}',

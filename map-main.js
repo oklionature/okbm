@@ -8138,7 +8138,6 @@ var liveSearchTimer = null;
         var correctionSpotId = params.get('correction_spot');
         var correctionPropId = params.get('correction_proposal');
         var proposeSpot = params.get('propose_spot');
-        var fromPastTrip = params.get('from_past_trip') === '1';
         var openPendingCorrection = function() {
           var pending = null;
           try { pending = JSON.parse(sessionStorage.getItem('okbm_pending_correction_proposal') || 'null'); } catch (e) { pending = null; }
@@ -8158,14 +8157,12 @@ var liveSearchTimer = null;
           }
         };
         if (proposeSpot) {
-          if (fromPastTrip) window.__returnToPastTripAfterProposal = true;
           setTimeout(function() {
             if (typeof window.openUserProposalModal === 'function') {
               window.openUserProposalModal(proposeSpot, 0, 0, '');
             }
             try {
               params.delete('propose_spot');
-              params.delete('from_past_trip');
               var q = params.toString();
               history.replaceState({}, '', location.pathname + (q ? ('?' + q) : '') + location.hash);
             } catch (e) {}
@@ -8723,12 +8720,6 @@ var liveSearchTimer = null;
         }
         if (typeof window.hideLongPressProposalTooltip === 'function') {
           window.hideLongPressProposalTooltip();
-        }
-        if (window.__returnToPastTripAfterProposal) {
-          window.__returnToPastTripAfterProposal = false;
-          setTimeout(function() {
-            window.location.assign('index.html?reopen_past_trip=1');
-          }, 120);
         }
       }
       window.closeCustomModal = closeCustomModal;
@@ -9730,6 +9721,7 @@ var liveSearchTimer = null;
               escapeHtml(item.trailhead_addr || item.trailhead_name || '') + '<br>' +
               escapeHtml(coord) +
               (item.author || item.nickname ? '<br>제보: ' + escapeHtml(item.author || item.nickname) : '') +
+              (item.feed_id ? '<br><span style="color:#6ee7b7;">후기 글과 같이 들어온 제보예요. 반영하면 그 글에 박지가 붙고 피드에 올라가요.</span>' : '') +
               (reason ? '<br>사유: <span style="white-space:pre-wrap;">' + escapeHtml(reason) + '</span>' : '') +
               (item.reject_reason ? '<br><span style="color:#fda4af;">반려 사유: ' + escapeHtml(item.reject_reason) + '</span>' : '') +
             '</div>' +
