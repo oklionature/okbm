@@ -4707,10 +4707,12 @@ var adBannersHtml = item.channelName ? `
     window.okbmIsSupportedPhotoFile = function(file) {
       var type = String(file && file.type || '').toLowerCase();
       var name = String(file && file.name || '').toLowerCase();
-      var typeOk = type.indexOf('jpeg') !== -1 || type.indexOf('jpg') !== -1 || type.indexOf('png') !== -1 || type.indexOf('webp') !== -1;
-      var nameOk = /\.jpe?g$|\.png$|\.webp$/.test(name);
-      if (type.indexOf('heic') !== -1 || type.indexOf('heif') !== -1 || type.indexOf('gif') !== -1 || type.indexOf('avif') !== -1) return false;
-      if (!typeOk && /\.heic$|\.heif$|\.gif$|\.avif$/.test(name)) return false;
+      // HEIC·HEIF는 processSinglePhotoSmart가 격리 iframe(heic-convert.html)에서 JPG로 바꿔 올리므로 받는다(대표님 12-05, A안).
+      var typeOk = type.indexOf('jpeg') !== -1 || type.indexOf('jpg') !== -1 || type.indexOf('png') !== -1 || type.indexOf('webp') !== -1 ||
+        type.indexOf('heic') !== -1 || type.indexOf('heif') !== -1;
+      var nameOk = /\.jpe?g$|\.png$|\.webp$|\.heic$|\.heif$/.test(name);
+      if (type.indexOf('gif') !== -1 || type.indexOf('avif') !== -1) return false;
+      if (!typeOk && /\.gif$|\.avif$/.test(name)) return false;
       return typeOk || nameOk;
     };
 
