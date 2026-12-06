@@ -9370,6 +9370,16 @@ window.renderHistoryStage = function(isLoading, opts) {
       currentList = window.okbmInterleavePlogPicks(currentList, plogList, 0, listEnded);
     }
 
+    // 방금 올린 글은 이 폰에서만 잠깐 맨 앞에 둔다(대표님 12-06). 지난 날짜로 올리면 날짜 순이라 밑에 깔려
+    // 올라갔는지 다시 찾아야 했다. 서버·저장 순서는 그대로고, 당겨서 새로고침하거나 10분이 지나면 날짜 자리로 간다
+    var feedPin = window.__okbmFeedPinTop;
+    if (feedPin && feedPin.id && Date.now() - feedPin.at < 10 * 60 * 1000) {
+      var pinIdx = currentList.findIndex(function(r) { return r && String(r.id || '').trim() === feedPin.id; });
+      if (pinIdx > 0) currentList.unshift(currentList.splice(pinIdx, 1)[0]);
+    } else if (feedPin) {
+      window.__okbmFeedPinTop = null;
+    }
+
     if (!isLoading) {
       var existingReel = document.getElementById('reelsVerticalContainer');
       if (existingReel && currentList.length > 0) {
@@ -9912,6 +9922,7 @@ window.renderHistoryStage = function(isLoading, opts) {
       if (window.__okbmFeedPaintedAt && Date.now() - window.__okbmFeedPaintedAt < 15000) {
         return new Promise(function(done) { setTimeout(done, 700); });
       }
+      window.__okbmFeedPinTop = null;
       return loadVaultFromNetwork();
     };
 

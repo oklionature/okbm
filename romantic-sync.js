@@ -9881,6 +9881,8 @@ window.submitPastTripRegister = async function() {
       }
       return;
     }
+    // 방금 올린 글은 이 폰의 낭만피드에서만 잠깐 맨 앞에 둔다(romantic-history.js renderHistoryStage, 대표님 12-06)
+    window.__okbmFeedPinTop = { id: String((saved && saved.id) || newRecord.id || '').trim(), at: Date.now() };
 
     if (!isUnregistered && spotId && (ytUrl || blogUrl)) {
       var mediaMerged = await window._pastTripMergeSpotMediaUrls(spotId, ytUrl ? [ytUrl] : [], blogUrl ? [blogUrl] : []);
