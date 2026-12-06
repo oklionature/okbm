@@ -10636,7 +10636,8 @@ window._ptwCollectDraft = function() {
     yt: val('pastTripYoutubeInput'),
     blog: val('pastTripNaverInput'),
     publishOff: !!st.publishOff,
-    proposeOff: st.proposeOff === true,
+    // 제보는 고른 사람만: 켠 경우만 남긴다. 예전 임시저장(이 칸 없음)은 꺼진 채 불러온다(12-06)
+    proposeOn: st.proposeOff !== true,
     photoGeo: st.photoGeo || null,
     ploggingOn: st.ploggingOn === true,
     ploggingPhoto: String(st.ploggingPhoto || '').indexOf('https://') === 0 ? String(st.ploggingPhoto) : '',
@@ -10682,7 +10683,7 @@ window._ptwRestoreDraft = function(modal) {
   st.items = Array.isArray(d.items) ? d.items : [];
   st.presetId = String(d.presetId || '');
   st.publishOff = !!d.publishOff;
-  st.proposeOff = d.proposeOff === true;
+  st.proposeOff = d.proposeOn !== true;
   st.photoGeo = d.photoGeo && isFinite(d.photoGeo.lat) && isFinite(d.photoGeo.lng) ? { lat: Number(d.photoGeo.lat), lng: Number(d.photoGeo.lng) } : null;
   st.ploggingOn = d.ploggingOn === true;
   st.ploggingPhoto = String(d.ploggingPhoto || '').indexOf('https://') === 0 ? String(d.ploggingPhoto) : '';
