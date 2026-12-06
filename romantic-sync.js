@@ -9318,7 +9318,7 @@ window._pastTripRenderSpotSuggest = function(rawQ) {
       '<div style="color:#d1d1d6; font-size:0.78rem; font-weight:700; line-height:1.6; text-align:center; word-break:keep-all;">\'' + esc(q) + '\'' + josa + ' 등록된 박지가 아니에요.<br>새 박지로 제보하면 검수 뒤 등록되고<br>이 후기도 공개돼요.</div>' +
       '<div style="display:flex; gap:8px;">' +
         '<button type="button" data-ptw-propose="1" style="' + btnCss + ' border:1px solid #ffffff; background:#ffffff; color:#000000;">제보할게요</button>' +
-        '<button type="button" data-ptw-propose="0" style="' + btnCss + ' border:1px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.06); color:#f2f2f3;">이 이름으로만 쓰기</button>' +
+        '<button type="button" data-ptw-propose="0" style="' + btnCss + ' border:1px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.06); color:#f2f2f3;">제보하지 않기</button>' +
       '</div>' +
     '</div>';
     // 인라인 onclick은 CSP(unsafe-hashes)에 막히므로 직접 붙인다
@@ -9369,7 +9369,7 @@ window.openSpotSearchModalForPastTrip = function() {
   }
 };
 
-// propose: 검색 결과 없음 창에서 '제보할게요'(true) / '이 이름으로만 쓰기'(false). 그 밖에서 부르면 제보 안 함
+// propose: 검색 결과 없음 창에서 '제보할게요'(true) / '제보하지 않기'(false). 그 밖에서 부르면 제보 안 함
 window.confirmPastTripCustomSpot = function(propose) {
   var input = document.getElementById('pastTripSpotInput');
   var name = input ? String(input.value || '').trim() : '';
