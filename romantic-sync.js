@@ -9146,7 +9146,8 @@ window._pastTripHideSpotSuggest = function() {
   }
 };
 
-// 등록 안 된 장소면 장소 칸 아래에 '새 박지로 제보' 스위치를 보인다(대표님 12-05). 기본은 켜짐, 끄면 나만 보기로만 남는다.
+// 등록 안 된 장소면 장소 칸 아래에 '새 박지로 제보' 스위치를 보인다(대표님 12-05). 기본은 꺼짐(12-06: 켜진 채 넘어가 쓸데없는 제보가 쌓였다).
+// 검색 결과가 없을 때 목록 자리에서 제보할지 먼저 묻고, 고른 대로 스위치를 맞춘다.
 // 올리기가 끝나면 이 글 번호(feed_id)를 붙인 제보를 보내고, 박지로 반영되면 서버가 글을 공개한다(SUPABASE_I45)
 window._ptwShowPropose = function(show) {
   var card = document.getElementById('pastTripProposeCard');
@@ -9305,10 +9306,30 @@ window._pastTripRenderSpotSuggest = function(rawQ) {
   }
   var matchedList = window._pastTripScoreSpotMatches(q);
   var esc = window._pastTripEsc;
-  if (confirmBtn) confirmBtn.style.display = matchedList.length ? 'none' : 'inline-flex';
-  if (!matchedList.length) {
+  if (confirmBtn) confirmBtn.style.display = 'none';
+  // 받침(0이면 없음, 8이면 ㄹ)
+  var last = q.charCodeAt(q.length - 1);
+  var jong = (last >= 0xAC00 && last <= 0xD7A3) ? (last - 0xAC00) % 28 : 0;
+  var askPropose = function() {
+    var josa = jong ? '은' : '는';
+    var btnCss = 'flex:1; height:40px; border-radius:10px; font-size:0.78rem; font-weight:900; cursor:pointer; font-family:inherit;';
     listEl.style.display = 'block';
-    listEl.innerHTML = '<div style="padding:12px; color:#6b6b73; font-size:0.74rem; text-align:center; line-height:1.5;">일치하는 등록 장소가 없습니다.<br>확인을 누르면 이 이름으로 진행합니다.</div>';
+    listEl.innerHTML = '<div style="padding:14px 12px 12px; display:flex; flex-direction:column; gap:12px;">' +
+      '<div style="color:#d1d1d6; font-size:0.78rem; font-weight:700; line-height:1.6; text-align:center; word-break:keep-all;">\'' + esc(q) + '\'' + josa + ' 등록된 박지가 아니에요.<br>새 박지로 제보하면 검수 뒤 등록되고<br>이 후기도 공개돼요.</div>' +
+      '<div style="display:flex; gap:8px;">' +
+        '<button type="button" data-ptw-propose="1" style="' + btnCss + ' border:1px solid #ffffff; background:#ffffff; color:#000000;">제보할게요</button>' +
+        '<button type="button" data-ptw-propose="0" style="' + btnCss + ' border:1px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.06); color:#f2f2f3;">이 이름으로만 쓰기</button>' +
+      '</div>' +
+    '</div>';
+    // 인라인 onclick은 CSP(unsafe-hashes)에 막히므로 직접 붙인다
+    listEl.querySelectorAll('[data-ptw-propose]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        window.confirmPastTripCustomSpot(btn.getAttribute('data-ptw-propose') === '1');
+      });
+    });
+  };
+  if (!matchedList.length) {
+    askPropose();
     return;
   }
   listEl.style.display = 'block';
@@ -9323,7 +9344,15 @@ window._pastTripRenderSpotSuggest = function(rawQ) {
       '<div style="font-size:0.82rem; font-weight:800; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(title) + (elev ? (' <span style="color:#d1d1d6; font-size:0.68rem;">(' + esc(elev) + ')</span>') : '') + '</div>' +
       (sub ? ('<div style="font-size:0.64rem; color:#8b8b93; margin-top:2px;">' + esc(sub) + '</div>') : '') +
     '</button>';
-  }).join('');
+  }).join('') +
+    // 글자 일부만 맞아 엉뚱한 박지만 뜰 때, 목록에 없다고 고를 줄(대표님 12-06 A안)
+    '<button type="button" id="pastTripSpotNotListed" style="width:100%; text-align:left; background:rgba(255,255,255,0.04); border:none; padding:12px; cursor:pointer; font-family:inherit; font-size:0.78rem; font-weight:800; color:#d1d1d6;">' +
+      '찾는 박지가 없어요 · \'' + esc(q) + '\'' + ((jong && jong !== 8) ? '으로' : '로') + ' 쓰기</button>';
+  var notListed = document.getElementById('pastTripSpotNotListed');
+  if (notListed) notListed.addEventListener('click', function(e) {
+    e.stopPropagation(); // 창 바깥 누름으로 보고 목록을 닫지 않게
+    askPropose();
+  });
   listEl.querySelectorAll('.js-past-select-spot').forEach(function(row) {
     row.addEventListener('click', function() {
       var item = matchedList[Number(row.getAttribute('data-idx'))];
@@ -9340,7 +9369,8 @@ window.openSpotSearchModalForPastTrip = function() {
   }
 };
 
-window.confirmPastTripCustomSpot = function() {
+// propose: 검색 결과 없음 창에서 '제보할게요'(true) / '이 이름으로만 쓰기'(false). 그 밖에서 부르면 제보 안 함
+window.confirmPastTripCustomSpot = function(propose) {
   var input = document.getElementById('pastTripSpotInput');
   var name = input ? String(input.value || '').trim() : '';
   if (!name) {
@@ -9348,6 +9378,7 @@ window.confirmPastTripCustomSpot = function() {
     return;
   }
   var st = window.__pastTripRegisterState || {};
+  st.proposeOff = propose !== true;
   st.spotName = name;
   st.spotId = '';
   st.spotPath = 'choice';
@@ -9442,7 +9473,7 @@ window.openPastTripRegisterModal = function(ev) {
   window.__pastTripRegisterState = {
     photos: [], photoMemos: [], presetId: '', items: [], elev: '', region: '',
     spotId: '', spotName: '', spotPath: '', memoMode: 'single', singleMemo: '', photoIndex: 0,
-    proposeOff: false, photoGeo: null
+    proposeOff: true, photoGeo: null
   };
   var maxDate = window._pastTripYesterdayIso();
   var prefill = String(window.__pastTripPrefillDate || '').trim();
@@ -9620,6 +9651,7 @@ window.onPastTripSpotTyped = function() {
   if ((st.spotId || st.spotPath) && st.spotName && name !== st.spotName) {
     st.spotId = '';
     st.spotPath = '';
+    st.proposeOff = true;
     window._pastTripSetSpotBadge('');
     window._ptwShowPropose(false);
     window._pastTripShowSpotDetail(false);
