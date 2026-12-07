@@ -9,18 +9,30 @@ function allowed(table, url) {
   return true;
 }
 
-// 박지 목록은 박지가 바뀔 때마다 바뀌는 판 번호(H14 get_spots_version)를 열쇠에 넣는다.
-// 박지를 고치면 열쇠가 바로 달라져서 예전 목록이 나갈 일이 없다.
-async function spotsVersion(env) {
-  const r = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/get_spots_version', {
+// 박지·피드 목록은 바뀔 때마다 달라지는 판 번호(H14 get_spots_version, I56 get_feeds_version)를 열쇠에 넣는다.
+// 그래서 내용이 바뀌지 않으면 오래 담아 두고, 바뀌면 열쇠가 달라져 새로 받는다.
+// 판 번호도 1분 담아 둔다(요청마다 Supabase에 묻지 않게). 새 글은 1분 안에 보인다.
+const GEN_HOST = 'https://gen.romantic-public-cache.internal/';
+const VERSION_RPC = { spots: 'get_spots_version', feeds: 'get_feeds_version' };
+// 라운지는 관리자가 고치면 /purge로 판을 바꾸므로 하루 담아 둔다.
+// 피드는 좋아요 수가 판 번호를 바꾸지 않으므로 사진지도 좋아요 수가 너무 묵지 않게 1시간까지만 둔다.
+const TTL = { spots: '86400', feeds: '3600' };
+const LOUNGE_TTL = '86400';
+
+async function listVersion(env, ctx, table) {
+  const vkey = GEN_HOST + 'ver/' + table;
+  const hit = await caches.default.match(vkey);
+  if (hit) return await hit.text();
+  const r = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/' + VERSION_RPC[table], {
     method: 'POST',
     headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + env.SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
     body: '{}',
   });
   const v = r.ok ? await r.json() : '';
-  return typeof v === 'string' && v ? v : '';
+  if (typeof v !== 'string' || !v) return '';
+  ctx.waitUntil(caches.default.put(vkey, new Response(v, { headers: { 'Cache-Control': 'public, max-age=60' } })));
+  return v;
 }
-const GEN_HOST = 'https://gen.romantic-public-cache.internal/';
 
 function cors(h) {
   h.set('Access-Control-Allow-Origin', '*');
@@ -40,12 +52,13 @@ async function readGen(cache, table) {
 
 async function serveTable(req, env, ctx, table, search) {
   const cache = caches.default;
-  let gen, ttl = env.TTL_SECONDS;
-  if (table === 'spots') {
-    gen = await spotsVersion(env);
-    ttl = '86400';
+  let gen, ttl;
+  if (VERSION_RPC[table]) {
+    gen = await listVersion(env, ctx, table);
+    ttl = TTL[table];
   } else {
     gen = await readGen(cache, table);
+    ttl = LOUNGE_TTL;
   }
   const key = new Request('https://cache.romantic-public-cache.internal/' + table + search + '#g' + gen);
   const hit = gen === '' ? null : await cache.match(key);

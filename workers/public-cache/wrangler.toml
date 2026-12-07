@@ -7,4 +7,3 @@ compatibility_date = "2026-09-26"
 [vars]
 SUPABASE_URL = "https://qnumfecythtqtrxeasys.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_PKEidTwAKB7cuXReKSEnKw_VgNvSojA"
-TTL_SECONDS = "300"
