@@ -9,29 +9,41 @@ function allowed(table, url) {
   return true;
 }
 
-// 박지·피드 목록은 바뀔 때마다 달라지는 판 번호(H14 get_spots_version, I56 get_feeds_version)를 열쇠에 넣는다.
-// 그래서 내용이 바뀌지 않으면 오래 담아 두고, 바뀌면 열쇠가 달라져 새로 받는다.
-// 판 번호도 1분 담아 둔다(요청마다 Supabase에 묻지 않게). 새 글은 1분 안에 보인다.
+// 박지·피드·라운지는 표가 바뀔 때마다 달라지는 판 번호를 열쇠에 넣는다
+// (H14 get_spots_version, I56 get_feeds_version, I57 get_lounge_versions).
+// 내용이 바뀌지 않으면 오래 담아 두고, 어느 길로 고치든 바뀌면 열쇠가 달라져 새로 받는다.
+// 판 번호도 1분 담아 둔다(요청마다 Supabase에 묻지 않게). 그래서 고친 내용은 1분 안에 보인다.
 const GEN_HOST = 'https://gen.romantic-public-cache.internal/';
 const VERSION_RPC = { spots: 'get_spots_version', feeds: 'get_feeds_version' };
-// 라운지는 관리자가 고치면 /purge로 판을 바꾸므로 하루 담아 둔다.
 // 피드는 좋아요 수가 판 번호를 바꾸지 않으므로 사진지도 좋아요 수가 너무 묵지 않게 1시간까지만 둔다.
 const TTL = { spots: '86400', feeds: '3600' };
 const LOUNGE_TTL = '86400';
 
-async function listVersion(env, ctx, table) {
-  const vkey = GEN_HOST + 'ver/' + table;
+async function cachedRpc(env, ctx, rpc) {
+  const vkey = GEN_HOST + 'rpc/' + rpc;
   const hit = await caches.default.match(vkey);
-  if (hit) return await hit.text();
-  const r = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/' + VERSION_RPC[table], {
+  if (hit) return JSON.parse(await hit.text());
+  const r = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/' + rpc, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + env.SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
     body: '{}',
   });
-  const v = r.ok ? await r.json() : '';
-  if (typeof v !== 'string' || !v) return '';
-  ctx.waitUntil(caches.default.put(vkey, new Response(v, { headers: { 'Cache-Control': 'public, max-age=60' } })));
-  return v;
+  if (!r.ok) return null;
+  const text = await r.text();
+  ctx.waitUntil(caches.default.put(vkey, new Response(text, { headers: { 'Cache-Control': 'public, max-age=60' } })));
+  return JSON.parse(text);
+}
+
+// 판 번호를 못 받으면 ''를 돌려주고, 그때는 담아 두지 않고 매번 Supabase에서 받는다.
+async function tableVersion(env, ctx, table) {
+  if (VERSION_RPC[table]) {
+    const v = await cachedRpc(env, ctx, VERSION_RPC[table]);
+    return typeof v === 'string' ? v : '';
+  }
+  const all = await cachedRpc(env, ctx, 'get_lounge_versions');
+  const v = all && typeof all[table] === 'string' ? all[table] : '';
+  // 관리자 화면의 /purge도 그대로 받는다(판 번호와 겹쳐도 해가 없다).
+  return v && v + '-' + (await readGen(caches.default, table));
 }
 
 function cors(h) {
@@ -52,14 +64,8 @@ async function readGen(cache, table) {
 
 async function serveTable(req, env, ctx, table, search) {
   const cache = caches.default;
-  let gen, ttl;
-  if (VERSION_RPC[table]) {
-    gen = await listVersion(env, ctx, table);
-    ttl = TTL[table];
-  } else {
-    gen = await readGen(cache, table);
-    ttl = LOUNGE_TTL;
-  }
+  const gen = await tableVersion(env, ctx, table);
+  const ttl = TTL[table] || LOUNGE_TTL;
   const key = new Request('https://cache.romantic-public-cache.internal/' + table + search + '#g' + gen);
   const hit = gen === '' ? null : await cache.match(key);
   if (hit) {
