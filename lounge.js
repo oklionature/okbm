@@ -1071,7 +1071,7 @@
   async function publicRows(table, builder) {
     if (!D.admin && builder.url) {
       try {
-        const r = await fetch(PUBLIC_CACHE + '/rest/v1/' + table + builder.url.search);
+        const r = await fetch(PUBLIC_CACHE + '/rest/v1/' + table + builder.url.search, { cache: 'no-store' });
         if (r.ok) return await r.json();
       } catch (e) { console.warn('[lounge.js:publicRows]', table, e); }
     }

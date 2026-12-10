@@ -166,7 +166,7 @@
       return typeof window.okbmPublicFetch === 'function' ? window.okbmPublicFetch(url) : fetch(url, { headers: restHeaders() });
     };
     // 공개 글 목록은 누구에게나 같아서 Cloudflare 보관함(workers/public-cache, 5분)에서 먼저 받는다. 내 글은 fetchMyFeeds가 따로 받는다
-    var p = fetch('https://romantic-public-cache.ggumfree.workers.dev' + path)
+    var p = fetch('https://romantic-public-cache.ggumfree.workers.dev' + path, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r : direct(); }, direct);
     return p.then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
       if (Array.isArray(rows) && rows.length) {

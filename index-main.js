@@ -2316,7 +2316,7 @@
       // Supabase 전송량을 줄이려고 Cloudflare 보관함(workers/public-cache, 5분)에서 먼저 받고, 안 되면 Supabase로(11-19).
       var fetchHomeFeedRows = async function(path) {
         try {
-          var cached = await fetch('https://romantic-public-cache.ggumfree.workers.dev' + path);
+          var cached = await fetch('https://romantic-public-cache.ggumfree.workers.dev' + path, { cache: 'no-store' });
           if (cached.ok) {
             var cachedRows = await cached.json();
             if (Array.isArray(cachedRows)) return cachedRows;
@@ -2661,7 +2661,7 @@ var adBannersHtml = item.channelName ? `
         // 추천 영상은 누구에게나 같아서 Cloudflare 보관함(workers/public-cache)에서 먼저 받는다
         var res = null;
         try {
-          res = await fetch('https://romantic-public-cache.ggumfree.workers.dev' + featuredPath);
+          res = await fetch('https://romantic-public-cache.ggumfree.workers.dev' + featuredPath, { cache: 'no-store' });
           if (!res.ok) res = null;
         } catch (e) { res = null; }
         if (!res) res = await (typeof window.okbmPublicFetch === 'function'

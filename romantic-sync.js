@@ -4313,7 +4313,7 @@ window.okbmFetchSpotRows = async function(opts) {
     // 보관함은 박지 판 번호로 열쇠를 바꿔서 박지를 고치면 바로 새 목록이 나간다. 안 되면 Supabase로 받는다.
     if (token === anonKey && select === window.SPOTS_GUEST_SELECT) {
       try {
-        var cached = await fetch('https://romantic-public-cache.ggumfree.workers.dev' + path, { signal: signal || opts.signal });
+        var cached = await fetch('https://romantic-public-cache.ggumfree.workers.dev' + path, { signal: signal || opts.signal, cache: 'no-store' });
         if (cached.ok) {
           var cachedRows = await cached.json();
           if (Array.isArray(cachedRows)) return cachedRows;

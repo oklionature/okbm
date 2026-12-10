@@ -70,6 +70,8 @@ async function serveTable(req, env, ctx, table, search) {
   const hit = gen === '' ? null : await cache.match(key);
   if (hit) {
     const h = cors(new Headers(hit.headers));
+    // 담아 둔 응답의 max-age(하루)를 그대로 내보내면 브라우저가 같은 주소를 하루 쥐고 있어 판 번호가 바뀌어도 옛 목록을 본다
+    h.set('Cache-Control', 'no-store');
     h.set('x-okbm-cache', 'HIT');
     return new Response(hit.body, { status: hit.status, headers: h });
   }
