@@ -4,12 +4,12 @@
 
 낭만루트는 자연에서 하룻밤을 보내는 백패커를 위한 국내 아웃도어 서비스입니다. 전국 백패킹 박지를 지역별로 정리하고 고도, 난이도, 거리, 지형을 함께 보여 줍니다. 박지 목록은 운영진과 회원 제보로 만들고 국립·도립·군립공원 안의 장소는 야영이 금지라 싣지 않습니다. 정확한 좌표와 들머리, 코스는 장소 보존을 위해 로그인한 회원에게만 공개합니다.
 
-- 기준일: 2026-12-10
-- 공개 박지: 472곳
+- 기준일: 2026-12-13
+- 공개 박지: 473곳
 
 ## 주요 페이지
 
-- [전국 백패킹 박지 목록](https://romanticroute.kr/spot/): 지역별 박지 472곳
+- [전국 백패킹 박지 목록](https://romanticroute.kr/spot/): 지역별 박지 473곳
 - [전국 백패킹 박지 통계](https://romanticroute.kr/stats/): 지역별·높이별·거리별·난이도별 박지 수 (매일 갱신)
 - [낭만루트 지도](https://romanticroute.kr/map.html): 박지 위치·들머리·코스 (로그인 회원 공개)
 - [개인정보처리방침](https://romanticroute.kr/privacy.html)
@@ -23,7 +23,7 @@
 - [충북 백패킹 26곳](https://romanticroute.kr/region/chungbuk/)
 - [충남 백패킹 27곳](https://romanticroute.kr/region/chungnam/)
 - [전북 백패킹 31곳](https://romanticroute.kr/region/jeonbuk/)
-- [전남 백패킹 53곳](https://romanticroute.kr/region/jeonnam/)
+- [전남 백패킹 54곳](https://romanticroute.kr/region/jeonnam/)
 - [경북 백패킹 58곳](https://romanticroute.kr/region/gyeongbuk/)
 - [경남 백패킹 69곳](https://romanticroute.kr/region/gyeongnam/)
 - [제주 백패킹 6곳](https://romanticroute.kr/region/jeju/)
